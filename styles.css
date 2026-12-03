@@ -1,0 +1,49 @@
+/* Obsidian pads the view; a sticky bar would stick inside that padding and let content show above it. */
+.workspace-leaf-content[data-type="bright-career"] .view-content.bk-root { padding: 0; display: flex; flex-direction: column; }
+.bk-top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--background-modifier-border); position: sticky; top: 0; background: var(--background-primary); z-index: 2; }
+.bk-brand { font-weight: 800; letter-spacing: 0.14em; font-size: 0.8em; color: var(--text-accent); }
+.bk-body { padding: 12px 16px 40px; max-width: 1040px; width: 100%; margin: 0 auto; }
+.bk-chips, .bk-btns { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.bk-filter { margin: 12px 0; }
+.bk-chip { border-radius: 999px; padding: 4px 12px; font-size: var(--font-ui-small); }
+.bk-chip.is-on { background: var(--interactive-accent); color: var(--text-on-accent); }
+.bk-muted { color: var(--text-muted); font-size: var(--font-ui-small); }
+.bk-hint { margin-bottom: 8px; }
+.bk-warn { color: var(--color-orange); font-size: var(--font-ui-small); margin-top: 4px; }
+.bk-search { min-width: 200px; flex: 1; }
+.bk-empty { padding: 40px 12px; text-align: center; color: var(--text-muted); }
+.bk-section { margin: 16px 0; }
+.bk-section h4 { margin: 0 0 8px; font-size: var(--font-ui-small); text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+
+.bk-run { padding: 14px; border-radius: 10px; background: var(--background-secondary); display: flex; flex-direction: column; gap: 10px; }
+.bk-run-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.bk-run-title { font-weight: var(--font-semibold); font-size: 1.05em; }
+.bk-pulse { width: 10px; height: 10px; border-radius: 50%; background: var(--text-faint); }
+.bk-pulse.is-on { background: var(--color-green); box-shadow: 0 0 0 0 var(--color-green); animation: bk-pulse 2s infinite; }
+@keyframes bk-pulse { 70% { box-shadow: 0 0 0 8px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+
+.bk-applybar { position: sticky; top: 4px; z-index: 1; display: flex; gap: 12px; align-items: center; padding: 10px 14px; margin-bottom: 10px; border-radius: 10px;
+	background: color-mix(in srgb, var(--interactive-accent) 16%, var(--background-primary)); border: 1px solid var(--interactive-accent); font-size: var(--font-ui-small); }
+.bk-applybar span { flex: 1; }
+
+.bk-job { display: flex; gap: 12px; align-items: flex-start; padding: 10px 6px; border-bottom: 1px solid var(--background-modifier-border); }
+.bk-main { flex: 1; min-width: 0; }
+.bk-title { font-weight: var(--font-semibold); }
+.bk-score { min-width: 40px; text-align: center; padding: 6px 0; border-radius: 8px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.bk-score.is-high { background: color-mix(in srgb, var(--color-green) 25%, transparent); color: var(--color-green); }
+.bk-score.is-mid { background: color-mix(in srgb, var(--color-yellow) 22%, transparent); color: var(--color-yellow); }
+.bk-score.is-low { background: var(--background-modifier-hover); color: var(--text-muted); }
+.bk-why { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.bk-tag { font-size: 11px; padding: 1px 8px; border-radius: 999px; background: var(--background-modifier-hover); color: var(--text-muted); }
+.bk-btns { justify-content: flex-end; max-width: 330px; }
+
+.bk-board { display: grid; grid-template-columns: repeat(5, minmax(160px, 1fr)); gap: 10px; margin-top: 12px; overflow-x: auto; }
+.bk-col { background: var(--background-secondary); border-radius: 10px; padding: 8px; min-height: 120px; }
+.bk-col h4 { margin: 2px 4px 8px; font-size: var(--font-ui-small); color: var(--text-muted); }
+.bk-card { background: var(--background-primary); border: 1px solid var(--background-modifier-border); border-radius: 8px; padding: 10px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 4px; }
+.bk-card .bk-btns { justify-content: flex-start; margin-top: 4px; }
+.bk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; margin-top: 12px; }
+
+.bk-resume { margin-top: 14px; padding: 28px 36px; border-radius: 10px; border: 1px solid var(--background-modifier-border); background: var(--background-primary); }
+.bk-form .setting-item { padding: 10px 0; }
+.bk-form textarea { width: 100%; min-width: 260px; }

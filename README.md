@@ -1,0 +1,104 @@
+# Bright Career
+
+Finds internships and jobs that fit you, keeps an apply list, and hands it to [Claude Code](https://claude.com/claude-code) to fill in each application, while you keep the final say. Tracks your applications, resume, projects and contacts as ordinary notes in your Obsidian vault.
+
+Tell it how long to keep looking: **1 hour, 4 hours, 1 day, 1 week, or always**, and turn it off any time. While it's on, it checks every 30 minutes and scores each new opening against your profile: your degree, the kinds of work you want, your skills, places and terms.
+
+## Tabs
+
+| Tab | What it does |
+| --- | --- |
+| **Find** | The search switch (Off / 1 hour / 4 hours / 1 day / 1 week / Always, plus Search now) and the openings that fit, best first. Each has a 0–100 score with the reasons. Save it, hide it, or add it to your apply list. **Apply with Claude** works through the list. |
+| **Applications** | A board: To apply, Applied, Interviewing, Offer, Closed. Change a stage from the card. It flags applications that need you: a deadline in the next 3 days, a follow-up date that's here, or no news 10 days after applying, with a button to draft a follow-up. |
+| **Resume** | Your resume as a Markdown note, shown as a page. Edit it, save it as a PDF, have Claude review it, or tailor a copy for one opening (your main resume stays as it is). |
+| **Projects** | Every note with `type: project`, newest first, with its summary, skills and link. Add one, or have Claude find what you've built and write resume bullets. |
+| **Contacts** | People (notes with `type: contact`) grouped by company, with how many openings that company has. People to reach out to come first. Claude drafts messages into the note; nothing is sent. |
+| **Profile** | What openings are scored against: school, degree, graduation year, internships and/or new grad jobs, terms, kinds of work, skills, places, remote, things to rule out, citizenship and sponsorship, and companies to watch. |
+
+## Where it looks
+
+- **[Simplify's internship and new grad lists](https://github.com/SimplifyJobs)**: thousands of student roles, updated daily.
+- **Companies you name**, straight from their job boards. Add them on the Profile tab as `greenhouse:company`, `lever:company` or `ashby:company`. The name is the last part of their jobs page address: `job-boards.greenhouse.io/acme` → `greenhouse:acme`.
+
+No account or API key. Research programs (REUs, national labs, NASA) aren't on these boards; Claude can look for them (see below).
+
+## Applying with Claude
+
+Add openings to your apply list, then press **Apply with Claude**. It opens Claude Code in your vault with one request for the whole list. For each opening, Claude:
+
+1. Reads the posting and checks you qualify (year, degree, citizenship, deadline).
+2. Writes a tailored resume and a short cover letter into that application's note, using only what's true in your notes.
+3. Fills in the application in your browser.
+4. **Stops before submitting** and shows you what it filled in. You check it and submit it yourself (or tell Claude to).
+
+Claude doesn't create accounts on job sites, type passwords or sign-in codes, or solve CAPTCHAs; it stops and lets you do those parts. It asks before uploading files or answering questions your notes don't cover.
+
+**Add to the apply list on its own at** (Profile tab) puts openings that score high enough straight onto the list. You still check and submit each one.
+
+## Searching while Obsidian is closed (Mac)
+
+Obsidian has to be open for the plugin to search. To keep looking while it's closed, the installer offers a background search: a small job that runs every 30 minutes, only while you've turned searching on, and steps aside when Obsidian is open. It shows a notification when it finds openings that fit. To set it up later, or remove it:
+
+```
+zsh install-background.sh "/path/to/your vault"
+zsh install-background.sh --remove
+```
+
+Its log is `~/Library/Logs/bright-career.log`.
+
+## Your notes
+
+An application is a note like this (Bright Career makes it when you add an opening to your apply list):
+
+```markdown
+---
+type: application
+company: "Acme Robotics"
+role: "Software Engineering Intern"
+stage: applied        # queued, applying, applied, interview, offer, rejected, withdrawn
+applied: 2026-12-01
+deadline:
+next: 2026-12-11      # when to follow up
+url: "https://..."
+---
+```
+
+Contacts use `type: contact` with `company`, `role`, `how`, `last` and `next`. Projects use `type: project` with `summary`, `skills`, `link` and `date`. Folders and the resume note's path are in **Settings → Bright Career**.
+
+## Install
+
+Quit Obsidian first; the installer finds your vaults and asks which one.
+
+**Mac, one line in Terminal:**
+```
+curl -fsSL https://raw.githubusercontent.com/RobinsonArgo/Bright-Career/main/install.sh | zsh
+```
+
+**Windows, one line in PowerShell** (Start menu → type PowerShell → Enter):
+```
+irm https://raw.githubusercontent.com/RobinsonArgo/Bright-Career/main/install.ps1 | iex
+```
+
+**Or double-click:** download this repo (**Code → Download ZIP**), unzip it, and double-click **Install Bright Career.command** (Mac) or **Install Bright Career.cmd** (Windows). If macOS says it can't verify the file: System Settings → Privacy & Security → **Open Anyway**. If Windows says it protected your PC: **More info → Run anyway**.
+
+With [BRAT](https://github.com/TfTHacker/obsidian42-brat): **BRAT: Add a beta plugin**, paste `RobinsonArgo/Bright-Career`, and turn it on. It updates itself from there.
+
+By hand: put `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/RobinsonArgo/Bright-Career/releases/latest) in `<your vault>/<config folder>/plugins/bright-career/`, then turn it on.
+
+## First steps
+
+1. Open it from the briefcase in the ribbon and go to **Profile**. Fill in what you're studying and the kinds of work you want (or press **Fill this in from my vault with Claude**).
+2. On **Find**, pick how long to keep looking, or press **Search now**.
+3. Make your resume on the **Resume** tab, and add your projects. Claude uses both when it applies.
+
+## Privacy
+
+- Searching downloads public job lists from GitHub and the job boards you name. Your profile is never sent anywhere; scoring happens on your computer.
+- Openings are saved in your vault (`Career/openings.json` by default); your profile and settings in this plugin's `data.json`. Neither is encrypted.
+- The Claude buttons open Claude Code on your computer and copy the request to your clipboard. Claude Code's own terms apply to what you send it, and it fills applications with your notes, so read what it filled in before you submit.
+
+The search, the Claude buttons and the background search need the desktop app; on a phone it shows what was last found.
+
+## License
+
+MIT
