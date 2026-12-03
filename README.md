@@ -4,6 +4,8 @@ Finds internships and jobs that fit you, keeps an apply list, and hands it to [C
 
 Tell it how long to keep looking: **1 hour, 4 hours, 1 day, 1 week, or always**, and turn it off any time. While it's on, it checks every 30 minutes and scores each new opening against your profile: your degree, the kinds of work you want, your skills, places and terms.
 
+
+**Bright Career is an add-on to [Argo-Link](https://github.com/RobinsonArgo/Argo-Link).** It's a separate download, but it only runs in a vault Argo-Link set up: Argo-Link brings in your classes, chats and documents and gives Claude the skills Bright Career uses (`/career`). Install Argo-Link first.
 ## Tabs
 
 | Tab | What it does |
@@ -67,7 +69,7 @@ Contacts use `type: contact` with `company`, `role`, `how`, `last` and `next`. P
 
 ## Install
 
-Quit Obsidian first; the installer finds your vaults and asks which one.
+Install [Argo-Link](https://github.com/RobinsonArgo/Argo-Link) first. Then quit Obsidian; the installer finds your vaults and asks which one.
 
 **Mac, one line in Terminal:**
 ```
@@ -94,7 +96,7 @@ By hand: put `main.js`, `manifest.json` and `styles.css` from the [latest releas
 ## Privacy
 
 - Searching downloads public job lists from GitHub and the job boards you name. Your profile is never sent anywhere; scoring happens on your computer.
-- Openings are saved in your vault (`Career/openings.json` by default); your profile and settings in this plugin's `data.json`. Neither is encrypted.
+- Openings are saved in your vault (`raw/Career/openings.json` by default); your profile and settings in this plugin's `data.json`. Neither is encrypted.
 - The Claude buttons open Claude Code on your computer and copy the request to your clipboard. Claude Code's own terms apply to what you send it, and it fills applications with your notes, so read what it filled in before you submit.
 
 The search, the Claude buttons and the background search need the desktop app; on a phone it shows what was last found.

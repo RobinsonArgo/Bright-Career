@@ -47,3 +47,8 @@
 .bk-resume { margin-top: 14px; padding: 28px 36px; border-radius: 10px; border: 1px solid var(--background-modifier-border); background: var(--background-primary); }
 .bk-form .setting-item { padding: 10px 0; }
 .bk-form textarea { width: 100%; min-width: 260px; }
+
+/* In a vault without Argo-Link */
+.argo-needed { max-width: 520px; margin: 60px auto; padding: 0 16px; text-align: center; }
+.argo-needed p { color: var(--text-muted); }
+.argo-needed-buttons { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }

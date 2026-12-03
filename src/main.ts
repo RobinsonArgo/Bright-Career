@@ -5,6 +5,7 @@ import {
 	applicationNote, applicationTitle, contactNote, isoDay, projectNote, readApplication, readContact, readProject, resumeNote, safeName,
 	type Application, type Contact, type Project,
 } from "./notes";
+import { hasArgoLink } from "./argo";
 import { CareerView, VIEW } from "./view";
 
 export interface Settings {
@@ -33,11 +34,11 @@ export const DEFAULTS: Settings = {
 	every: 30,
 	minScore: 50,
 	autoQueue: 0,
-	storePath: "Career/openings.json",
-	appFolder: "Career/Applications",
-	contactFolder: "Career/Contacts",
-	projectFolder: "Career/Projects",
-	resumeNote: "Career/Resume.md",
+	storePath: "raw/Career/openings.json",
+	appFolder: "wiki/Career/Applications",
+	contactFolder: "wiki/Career/Contacts",
+	projectFolder: "wiki/Projects",
+	resumeNote: "wiki/Career/Resume.md",
 	claude: "claude",
 	tab: "find",
 	filter: "new",
@@ -47,11 +48,13 @@ export default class BrightCareer extends Plugin {
 	settings: Settings = DEFAULTS;
 	store: Store = { checked: "", problems: [], openings: [] };
 	searching = false;
+	linked = false; // Bright Career runs only in an Argo-Link vault
 	private status: HTMLElement | null = null;
 
 	async onload() {
 		const saved = (await this.loadData()) as Partial<Settings> | null;
 		this.settings = { ...structuredClone(DEFAULTS), ...saved, profile: { ...DEFAULTS.profile, ...saved?.profile }, sources: { ...DEFAULTS.sources, ...saved?.sources } };
+		this.linked = await hasArgoLink(this.app);
 		this.registerView(VIEW, (leaf) => new CareerView(leaf, this));
 		this.addRibbonIcon("briefcase", "Open Bright Career", () => void this.open());
 		this.addCommand({ id: "open", name: "Open", callback: () => void this.open() });
@@ -61,7 +64,7 @@ export default class BrightCareer extends Plugin {
 		this.status = this.addStatusBarItem();
 		this.status.addClass("mod-clickable");
 		this.status.addEventListener("click", () => void this.open());
-		this.app.workspace.onLayoutReady(() => { void this.reload().then(() => window.setTimeout(() => void this.tick(), 15000)); });
+		this.app.workspace.onLayoutReady(() => { if (this.linked) void this.reload().then(() => window.setTimeout(() => void this.tick(), 15000)); });
 		this.registerInterval(window.setInterval(() => void this.tick(), 60 * 1000));
 		const watched = () => [this.settings.storePath].map(normalizePath);
 		this.registerEvent(this.app.vault.on("modify", (f) => { if (watched().includes(f.path) && !this.searching) void this.reload(); }));
@@ -69,6 +72,13 @@ export default class BrightCareer extends Plugin {
 	}
 
 	async saveSettings() { await this.saveData(this.settings); }
+
+	async checkLink() {
+		this.linked = await hasArgoLink(this.app);
+		if (this.linked) await this.reload();
+		else new Notice("Argo-Link isn't set up in this vault yet.");
+		this.redraw();
+	}
 
 	isRunning() { return running(this.settings.until, Date.now()); }
 
@@ -81,11 +91,12 @@ export default class BrightCareer extends Plugin {
 
 	/** Every minute: search if the window is open and it's been `every` minutes. */
 	async tick() {
-		if (this.searching || !this.isRunning() || !due(this.store.checked, this.settings.every, Date.now())) { this.redraw(); return; }
+		if (!this.linked || this.searching || !this.isRunning() || !due(this.store.checked, this.settings.every, Date.now())) { this.redraw(); return; }
 		await this.search(false);
 	}
 
 	async search(manual: boolean) {
+		if (!this.linked) { if (manual) new Notice("Bright Career needs Argo-Link in this vault."); return; }
 		if (this.searching) return;
 		this.searching = true;
 		this.redraw();

@@ -1,4 +1,5 @@
 import { ItemView, MarkdownRenderer, Setting, TFile, normalizePath, type WorkspaceLeaf } from "obsidian";
+import { showNeedsArgoLink } from "./argo";
 import { RUNS, untilFor, type Match } from "./jobs";
 import { STAGES, STAGE_NAMES, needsAttention, type Application } from "./notes";
 import type BrightCareer from "./main";
@@ -29,6 +30,7 @@ export class CareerView extends ItemView {
 		if (el.contains(activeDocument.activeElement) && activeDocument.activeElement?.matches("input, textarea")) return; // don't redraw under someone typing
 		const scroll = el.querySelector(".bk-body")?.scrollTop ?? 0;
 		el.empty();
+		if (!p.linked) { showNeedsArgoLink(el, "Bright Career", () => void p.checkLink()); return; }
 		const top = el.createDiv("bk-top");
 		top.createSpan({ cls: "bk-brand", text: "BRIGHT CAREER" });
 		const tabs = top.createDiv("bk-chips");
