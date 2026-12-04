@@ -10,7 +10,7 @@ Tell it how long to keep looking: **1 hour, 4 hours, 1 day, 1 week, or always**,
 
 | Tab | What it does |
 | --- | --- |
-| **Find** | The search switch (Off / 1 hour / 4 hours / 1 day / 1 week / Always, plus Search now) and the openings that fit, best first. Each has a 0–100 score with the reasons. Save it, hide it, or add it to your apply list. **Apply with Claude** works through the list. |
+| **Find** | The search switch (Always by default, or Off / 1 hour / 4 hours / 1 day / 1 week, plus Search now) and the openings that fit, best first. Each has a 0–100 score with the reasons. Save it, hide it, or add it to your apply list. **Apply with Claude** works through the list. |
 | **Applications** | A board: To apply, Applied, Interviewing, Offer, Closed. Change a stage from the card. It flags applications that need you: a deadline in the next 3 days, a follow-up date that's here, or no news 10 days after applying, with a button to draft a follow-up. |
 | **Resume** | Your resume as a Markdown note, shown as a page. Edit it, save it as a PDF, have Claude review it, or tailor a copy for one opening (your main resume stays as it is). |
 | **Projects** | Every note with `type: project`, newest first, with its summary, skills and link. Add one, or have Claude find what you've built and write resume bullets. |

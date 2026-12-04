@@ -30,7 +30,7 @@ export const DEFAULTS: Settings = {
 		citizen: true, sponsorship: false, avoid: ["senior", "staff", "principal", "phd"], companies: [],
 	},
 	sources: { internships: true, newgrad: false },
-	until: null,
+	until: "always",
 	every: 30,
 	minScore: 50,
 	autoQueue: 0,
