@@ -6,6 +6,7 @@ import {
 	type Application, type Contact, type Project,
 } from "./notes";
 import { hasArgoLink } from "./argo";
+import { STARTER, mergeList, newStarter } from "./starter";
 import { CareerView, VIEW } from "./view";
 
 export interface Settings {
@@ -23,6 +24,7 @@ export interface Settings {
 	claude: string;
 	tab: string;
 	filter: string;
+	starterMade?: string; // when Argo-Link setup's profile was last applied
 }
 export const DEFAULTS: Settings = {
 	profile: {
@@ -55,6 +57,7 @@ export default class BrightCareer extends Plugin {
 		const saved = (await this.loadData()) as Partial<Settings> | null;
 		this.settings = { ...structuredClone(DEFAULTS), ...saved, profile: { ...DEFAULTS.profile, ...saved?.profile }, sources: { ...DEFAULTS.sources, ...saved?.sources } };
 		this.linked = await hasArgoLink(this.app);
+		await this.applyStarter();
 		this.registerView(VIEW, (leaf) => new CareerView(leaf, this));
 		this.addRibbonIcon("briefcase", "Open Bright Career", () => void this.open());
 		this.addCommand({ id: "open", name: "Open", callback: () => void this.open() });
@@ -68,10 +71,27 @@ export default class BrightCareer extends Plugin {
 		this.registerInterval(window.setInterval(() => void this.tick(), 60 * 1000));
 		const watched = () => [this.settings.storePath].map(normalizePath);
 		this.registerEvent(this.app.vault.on("modify", (f) => { if (watched().includes(f.path) && !this.searching) void this.reload(); }));
+		const fromSetup = (f: { path: string }) => { if (f.path === STARTER) void this.applyStarter().then(() => this.redraw()); };
+		this.registerEvent(this.app.vault.on("create", fromSetup));
+		this.registerEvent(this.app.vault.on("modify", fromSetup));
 		this.registerEvent(this.app.metadataCache.on("changed", (f) => { if (f.path.endsWith(".md")) this.redrawSoon(); }));
 	}
 
 	async saveSettings() { await this.saveData(this.settings); }
+
+	/** Fill the profile from Argo-Link setup (raw/Profile/Add-ons.json): its answers win, lists are merged, the student can edit after. */
+	async applyStarter() {
+		const st = await newStarter<{ profile?: Partial<Profile> }>(this.app, "career", this.settings.starterMade);
+		if (!st?.data.profile) return;
+		const p = this.settings.profile, q = st.data.profile;
+		for (const [k, v] of Object.entries(q) as [keyof Profile, Profile[keyof Profile]][]) {
+			if (Array.isArray(v)) (p[k] as string[]) = mergeList(v, (p[k] as string[]) ?? []);
+			else if (v !== "" && v !== undefined && v !== null) (p as unknown as Record<string, unknown>)[k] = v;
+		}
+		this.settings.starterMade = st.made;
+		await this.saveSettings();
+		new Notice("Bright Career: profile filled in from your Argo-Link setup. Change anything on the Profile tab.");
+	}
 
 	async checkLink() {
 		this.linked = await hasArgoLink(this.app);

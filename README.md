@@ -5,7 +5,7 @@ Finds internships and jobs that fit you, keeps an apply list, and hands it to [C
 Tell it how long to keep looking: **1 hour, 4 hours, 1 day, 1 week, or always**, and turn it off any time. While it's on, it checks every 30 minutes and scores each new opening against your profile: your degree, the kinds of work you want, your skills, places and terms.
 
 
-**Bright Career is an add-on to [Argo-Link](https://github.com/RobinsonArgo/Argo-Link).** It's a separate download, but it only runs in a vault Argo-Link set up: Argo-Link brings in your classes, chats and documents and gives Claude the skills Bright Career uses (`/career`). Install Argo-Link first.
+**Bright Career is an add-on to [Argo-Link](https://github.com/RobinsonArgo/Argo-Link).** It's a separate download, but it only runs in a vault Argo-Link set up: Argo-Link brings in your classes, chats and documents and gives Claude the skills Bright Career uses (`/career`). Install Argo-Link first. Argo-Link's `/setup` fills in your profile (degree, graduation year, the work you want, skills, places, target companies) from what it learned about you, so searching starts right away; change anything on the Profile tab.
 ## Tabs
 
 | Tab | What it does |
