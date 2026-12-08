@@ -4,7 +4,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { due, gather, merge, parseStore, running } from "./jobs";
+import { due, foundPath, gather, merge, parseStore, running } from "./jobs";
 import type { Settings } from "./main";
 
 const [vault, config = ".obsidian"] = process.argv.slice(2);
@@ -26,7 +26,10 @@ async function main() {
 	const store = parseStore(existsSync(storePath) ? readFileSync(storePath, "utf8") : null);
 	if (!due(store.checked, s.every || 30, now.getTime())) { log("Checked recently."); return; }
 	const get = async (url: string) => { const r = await fetch(url, { headers: { Accept: "application/json" } }); if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json() as Promise<unknown>; };
-	const { openings, problems } = await gather(get, s.profile, s.sources, now);
+	const foundFile = foundPath(storePath);
+	let found: unknown = null;
+	try { if (existsSync(foundFile)) found = JSON.parse(readFileSync(foundFile, "utf8")); } catch { /* a half-written file: next run */ }
+	const { openings, problems } = await gather(get, s.profile, s.sources, now, found);
 	const { store: next, added } = merge(store, openings, s.profile, now, 400, s.autoQueue || 0);
 	mkdirSync(dirname(storePath), { recursive: true });
 	writeFileSync(storePath, JSON.stringify({ ...next, problems }));

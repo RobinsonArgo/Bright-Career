@@ -14,7 +14,8 @@ export interface Profile {
 	citizen: boolean; // US citizen, for roles that require it
 	sponsorship: boolean; // needs visa sponsorship
 	avoid: string[]; // words that rule a posting out: "senior", "PhD"
-	companies: string[]; // watchlist: "greenhouse:anthropic", "lever:palantir", "ashby:openai"
+	companies: string[]; // watchlist: "greenhouse:anthropic", "lever:palantir", "ashby:openai", "smartrecruiters:Colliers"
+	sites: string[]; // job sites the student has their own account on: "Handshake", "LinkedIn", their school's career site
 }
 
 export interface Opening {
@@ -83,32 +84,58 @@ export function fromAshby(board: string, d: { jobs?: AshbyJob[] }, now: string):
 	}));
 }
 
+interface SmartJob { id: string; name: string; releasedDate?: string; company?: { identifier?: string; name?: string }; location?: { fullLocation?: string; remote?: boolean }; department?: { label?: string }; experienceLevel?: { label?: string } }
+export function fromSmartRecruiters(board: string, d: { content?: SmartJob[] }, now: string): Opening[] {
+	return (d.content ?? []).map((j) => ({
+		id: `smartrecruiters:${board}:${j.id}`, source: "SmartRecruiters", company: j.company?.name ?? board, title: j.name,
+		url: `https://jobs.smartrecruiters.com/${j.company?.identifier ?? board}/${j.id}`,
+		locations: j.location?.fullLocation ? [j.location.fullLocation] : [], terms: [],
+		category: [j.experienceLevel?.label, j.department?.label].filter(Boolean).join(" · "), posted: isoOr(j.releasedDate, now), remote: !!j.location?.remote, sponsorship: "", degrees: [],
+	}));
+}
+
+/** Openings the student's assistant found where this add-on can't look: sites they sign in to, employers' own pages, web search. */
+export interface FoundRow { company?: string; title?: string; url?: string; source?: string; locations?: string[]; terms?: string[]; category?: string; posted?: string }
+export const foundPath = (storePath: string) => storePath.replace(/[^/]*$/, "found.json");
+export function fromFound(d: unknown, now: string): Opening[] {
+	const rows = (d as { found?: FoundRow[] } | null)?.found;
+	const since = Date.parse(now) - 60 * 864e5;
+	return (Array.isArray(rows) ? rows : []).filter((r) => r.company && r.title && /^https?:\/\//.test(r.url ?? "") && Date.parse(isoOr(r.posted, now)) >= since).map((r) => ({
+		id: `found:${r.url}`, source: r.source?.trim() || "Found for you", company: r.company as string, title: r.title as string, url: r.url as string,
+		locations: r.locations ?? [], terms: r.terms ?? [], category: r.category ?? "", posted: isoOr(r.posted, now),
+		remote: (r.locations ?? []).some((l) => /remote/i.test(l)), sponsorship: "", degrees: [],
+	}));
+}
+const isFound = (o: Opening) => o.id.startsWith("found:");
+
 /** "greenhouse:anthropic" → where its public job list lives. */
 export function boardUrl(entry: string): { kind: string; board: string; url: string } | null {
-	const m = entry.trim().match(/^(greenhouse|lever|ashby)\s*:\s*([\w.-]+)$/i);
+	const m = entry.trim().match(/^(greenhouse|lever|ashby|smartrecruiters)\s*:\s*([\w.-]+)$/i);
 	if (!m) return null;
 	const kind = m[1].toLowerCase(), board = m[2];
 	const url = kind === "greenhouse" ? `https://boards-api.greenhouse.io/v1/boards/${board}/jobs`
 		: kind === "lever" ? `https://api.lever.co/v0/postings/${board}?mode=json`
-		: `https://api.ashbyhq.com/posting-api/job-board/${board}`;
+		: kind === "ashby" ? `https://api.ashbyhq.com/posting-api/job-board/${board}`
+		: `https://api.smartrecruiters.com/v1/companies/${board}/postings?limit=100`;
 	return { kind, board, url };
 }
 
 export interface Sources { internships: boolean; newgrad: boolean }
 
 /** One pass over every source. A source that fails is reported and skipped. */
-export async function gather(get: Get, profile: Profile, sources: Sources, now: Date): Promise<{ openings: Opening[]; problems: string[] }> {
-	const openings: Opening[] = [], problems: string[] = [], iso = now.toISOString();
+export async function gather(get: Get, profile: Profile, sources: Sources, now: Date, found?: unknown): Promise<{ openings: Opening[]; problems: string[] }> {
+	const problems: string[] = [], iso = now.toISOString(), openings: Opening[] = fromFound(found, iso);
+	const internsOnly = profile.levels.length === 1 && profile.levels[0] === "internship"; // a big employer lists thousands of jobs and SmartRecruiters gives 100 at a time
 	const since = now.getTime() - 60 * 864e5; // Simplify keeps old rows; only look at the last 60 days
 	const tasks: [string, () => Promise<void>][] = [];
 	if (sources.internships) tasks.push(["Simplify internships", async () => { openings.push(...fromSimplify((await get(SIMPLIFY.internships)) as SimplifyRow[], "internships", since)); }]);
 	if (sources.newgrad) tasks.push(["Simplify new grad", async () => { openings.push(...fromSimplify((await get(SIMPLIFY.newgrad)) as SimplifyRow[], "new grad", since)); }]);
 	for (const c of profile.companies) {
 		const b = boardUrl(c);
-		if (!b) { if (c.trim()) problems.push(`"${c}" isn't greenhouse:, lever: or ashby: followed by the company's board name`); continue; }
+		if (!b) { if (c.trim()) problems.push(`"${c}" isn't greenhouse:, lever:, ashby: or smartrecruiters: followed by the company's board name`); continue; }
 		tasks.push([`${b.board} (${b.kind})`, async () => {
-			const d = await get(b.url);
-			openings.push(...(b.kind === "greenhouse" ? fromGreenhouse(b.board, d as { jobs?: GreenhouseJob[] }, iso) : b.kind === "lever" ? fromLever(b.board, d as LeverJob[], iso) : fromAshby(b.board, d as { jobs?: AshbyJob[] }, iso)));
+			const d = await get(b.kind === "smartrecruiters" && internsOnly ? `${b.url}&q=intern` : b.url);
+			openings.push(...(b.kind === "smartrecruiters" ? fromSmartRecruiters(b.board, d as { content?: SmartJob[] }, iso) : b.kind === "greenhouse" ? fromGreenhouse(b.board, d as { jobs?: GreenhouseJob[] }, iso) : b.kind === "lever" ? fromLever(b.board, d as LeverJob[], iso) : fromAshby(b.board, d as { jobs?: AshbyJob[] }, iso)));
 		}]);
 	}
 	await Promise.all(tasks.map(async ([name, run]) => { try { await run(); } catch (e) { problems.push(`${name}: ${(e as Error).message}`); } }));
@@ -137,10 +164,11 @@ export function score(o: Opening, p: Profile, now: Date): { score: number; why: 
 	if (SENIOR.test(title) && !STUDENT.test(title)) return null;
 	const intern = p.levels.includes("internship"), grad = p.levels.includes("new grad");
 	const fromIntern = o.source === "Simplify internships", fromGrad = o.source === "Simplify new grad";
-	const studentish = fromIntern || fromGrad || STUDENT.test(title);
+	const studentish = fromIntern || fromGrad || isFound(o) || STUDENT.test(title) || /\b(internship|entry level)\b/i.test(o.category);
 	if (!studentish) return null;
-	if (!intern && (fromIntern || /\b(intern|internship|co-?op)\b/i.test(title))) return null;
-	if (!grad && (fromGrad || (NEWGRAD.test(title) && !/\b(intern|internship|co-?op|student|fellow)\b/i.test(title)))) return null;
+	const picked = isFound(o); // their assistant checked the level and eligibility when it read the posting
+	if (!picked && !intern && (fromIntern || /\b(intern|internship|co-?op)\b/i.test(title))) return null;
+	if (!picked && !grad && (fromGrad || (NEWGRAD.test(title) && !/\b(intern|internship|co-?op|student|fellow)\b/i.test(title)))) return null;
 	if (p.terms.length && o.terms.length && !o.terms.some((t) => p.terms.some((x) => x.toLowerCase() === t.toLowerCase()))) return null;
 	if (!p.citizen && /citizenship is required/i.test(o.sponsorship)) return null;
 	if (p.sponsorship && /does not offer sponsorship|citizenship is required/i.test(o.sponsorship)) return null;
@@ -155,10 +183,11 @@ export function score(o: Opening, p: Profile, now: Date): { score: number; why: 
 	if (skillHits.length) { s += Math.min(15, 5 * skillHits.length); why.push(skillHits.slice(0, 3).join(", ")); }
 	const place = o.locations.find((l) => p.locations.some((x) => has(l, x)));
 	if (place) { s += 15; why.push(place); } else if (p.remote && remoteHere(o)) { s += 10; why.push("remote"); }
-	if (p.companies.some((c) => boardUrl(c)?.board.toLowerCase() === o.company.toLowerCase())) { s += 10; why.push("on your list"); }
+	if (p.companies.some((c) => { const b = boardUrl(c); return !!b && (b.board.toLowerCase() === o.company.toLowerCase() || o.id.startsWith(`${b.kind}:${b.board}:`)); })) { s += 10; why.push("on your list"); }
 	const days = (now.getTime() - Date.parse(o.posted)) / 864e5;
 	if (days <= 3) { s += 10; why.push("posted in the last 3 days"); } else if (days > 30) s -= 10;
-	if (!roleHits.length && !catHits.length) s -= 15;
+	if (isFound(o)) { s += 30; why.push(`from ${o.source}`); } // their assistant already read it against their profile
+	else if (!roleHits.length && !catHits.length) s -= 15;
 	return { score: Math.max(0, Math.min(100, s)), why };
 }
 

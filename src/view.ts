@@ -75,6 +75,7 @@ export class CareerView extends ItemView {
 		const cur = s.until === "always" ? "always" : s.until === null || !p.isRunning() ? 0 : null;
 		for (const [label, v] of RUNS) this.chip(chips, label, cur === v, () => void p.setRun(untilFor(v, now)));
 		this.button(chips, "Search now", () => void p.search(true)).disabled = p.searching;
+		this.button(chips, `Search my job sites with ${p.ai.name}`, () => p.findOnMySites()).setAttribute("aria-label", `${p.ai.name} looks on the sites you sign in to (${s.profile.sites.join(", ") || "Handshake, LinkedIn, your school's career site"}), employers' own pages and the web, and adds what fits you here. You sign in yourself; it only reads.`);
 		if (!s.profile.roles.length) {
 			const need = run.createDiv({ cls: "bk-warn", text: `Openings are scored against your profile, and it's empty. ${p.ai.name} can fill it in from what this vault already knows about you, or type it on the Profile tab. ` });
 			this.button(need, `Set me up from my vault with ${p.ai.name}`, () => p.setUpFromVault(), true);
@@ -278,11 +279,12 @@ export class CareerView extends ItemView {
 			.addExtraButton((b) => b.setIcon("info").setTooltip("Left: internships · right: new grad jobs"))
 			.addToggle((t) => t.setValue(pr.levels.includes("new grad")).setTooltip("New grad jobs").onChange((v) => { pr.levels = [...pr.levels.filter((x) => x !== "new grad"), ...(v ? ["new grad"] : [])]; s.sources.newgrad = v; save(); }));
 		text("Terms", "Comma-separated, like Summer 2027. Leave empty for any.", () => pr.terms.join(", "), (v) => { pr.terms = csv(v); });
-		text("Kinds of work", "Comma-separated words that should be in the job title: software, machine learning, embedded, research, physics…", () => pr.roles.join(", "), (v) => { pr.roles = csv(v); }, true);
+		text("Kinds of work", "Comma-separated words that should be in the job title: software, research, real estate, marketing, finance, nursing…", () => pr.roles.join(", "), (v) => { pr.roles = csv(v); }, true);
 		text("Places", "Comma-separated cities or states: Los Angeles, CA, Seattle…", () => pr.locations.join(", "), (v) => { pr.locations = csv(v); });
 		new Setting(el).setName("Remote is fine").addToggle((t) => t.setValue(pr.remote).onChange((v) => { pr.remote = v; save(); }));
 		text("Rule out", "Comma-separated words that skip a posting: senior, PhD, sales…", () => pr.avoid.join(", "), (v) => { pr.avoid = csv(v); });
-		text("Companies to watch", "One per line, by the job board they use: greenhouse:anthropic, lever:palantir, ashby:openai. The name is the last part of their jobs page address.", () => pr.companies.join("\n"), (v) => { pr.companies = v.split("\n").map((x) => x.trim()).filter(Boolean); }, true);
+		text("Companies to watch", "One per line, by the job board they use: greenhouse:anthropic, lever:palantir, ashby:openai, smartrecruiters:Colliers. The name is the last part of their jobs page address. Employers on other systems are covered by Search my job sites.", () => pr.companies.join("\n"), (v) => { pr.companies = v.split("\n").map((x) => x.trim()).filter(Boolean); }, true);
+		text("Job sites you use", `Comma-separated sites you have your own account on: Handshake, LinkedIn, your school's career site. ${p.ai.name} reads openings there when you press Search my job sites; you sign in yourself.`, () => pr.sites.join(", "), (v) => { pr.sites = csv(v); });
 		new Setting(el).setName("Searching").setHeading();
 		new Setting(el).setName("Student internship list").setDesc("Simplify's list of thousands of internships, updated daily (github.com/SimplifyJobs).").addToggle((t) => t.setValue(s.sources.internships).onChange((v) => { s.sources.internships = v; save(); }));
 		new Setting(el).setName("New grad list").setDesc("Simplify's new grad jobs.").addToggle((t) => t.setValue(s.sources.newgrad).onChange((v) => { s.sources.newgrad = v; save(); }));

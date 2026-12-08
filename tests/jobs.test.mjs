@@ -60,6 +60,7 @@ test("sources become one shape", () => {
 	assert.equal(j.fromAshby("acme", { jobs: [{ id: "x", title: "Intern", jobUrl: "u", isListed: false }] }, "now").length, 0);
 	assert.equal(j.boardUrl("lever: palantir").url, "https://api.lever.co/v0/postings/palantir?mode=json");
 	assert.equal(j.boardUrl("workday:x"), null);
+	assert.equal(j.boardUrl("smartrecruiters:Colliers").url, "https://api.smartrecruiters.com/v1/companies/Colliers/postings?limit=100");
 });
 
 test("run window", () => {
@@ -72,4 +73,45 @@ test("run window", () => {
 	assert.ok(!j.running(null, t));
 	assert.ok(j.due("", 30, t));
 	assert.ok(!j.due(new Date(t - 10 * 60e3).toISOString(), 30, t));
+});
+
+const NOW = new Date("2027-01-15T12:00:00Z");
+const BUSINESS = { school: "", degree: "BS International Business", gradYear: "2029", levels: ["internship"], terms: [], roles: ["real estate", "analyst"], skills: ["excel"], locations: ["Los Angeles"], remote: true, citizen: true, sponsorship: false, avoid: ["senior"], companies: ["smartrecruiters:Colliers"], sites: ["Handshake"] };
+
+test("a SmartRecruiters board is read, and an internship is kept even when its title doesn't say so", () => {
+	const rows = j.fromSmartRecruiters("Colliers", { content: [
+		{ id: "7", name: "Real Estate Analyst Program", releasedDate: "2027-01-10T00:00:00Z", company: { identifier: "Colliers", name: "Colliers" }, location: { fullLocation: "Los Angeles, CA, United States" }, department: { label: "Brokerage" }, experienceLevel: { label: "Internship" } },
+		{ id: "8", name: "Facilities Manager", company: { identifier: "Colliers", name: "Colliers" }, location: { fullLocation: "Sydney, NSW, Australia" }, experienceLevel: { label: "Mid-Senior Level" } },
+	] }, NOW.toISOString());
+	assert.equal(rows[0].url, "https://jobs.smartrecruiters.com/Colliers/7");
+	assert.equal(rows[0].id, "smartrecruiters:Colliers:7");
+	const r = j.score(rows[0], BUSINESS, NOW);
+	assert.ok(r && r.score >= 60, "a real estate internship in their city fits a business student");
+	assert.equal(j.score(rows[1], BUSINESS, NOW), null);
+});
+
+test("a student who only wants internships asks a SmartRecruiters board for interns", async () => {
+	const asked = [];
+	const get = async (url) => { asked.push(url); return { content: [] }; };
+	await j.gather(get, BUSINESS, { internships: false, newgrad: false }, NOW);
+	assert.deepEqual(asked, ["https://api.smartrecruiters.com/v1/companies/Colliers/postings?limit=100&q=intern"]);
+	asked.length = 0;
+	await j.gather(get, { ...BUSINESS, levels: ["internship", "new grad"] }, { internships: false, newgrad: false }, NOW);
+	assert.deepEqual(asked, ["https://api.smartrecruiters.com/v1/companies/Colliers/postings?limit=100"]);
+});
+
+test("openings the assistant found on the student's own sites join the list and show where they came from", async () => {
+	const found = { found: [
+		{ company: "Kidder Mathews", title: "Brokerage Summer Associate", url: "https://app.joinhandshake.com/jobs/1", source: "Handshake", locations: ["Los Angeles, CA"], posted: NOW.toISOString() },
+		{ company: "No link", title: "Intern" },
+		{ company: "Old Co", title: "Intern", url: "https://x.test/1", posted: "2020-01-01" },
+	] };
+	const { openings } = await j.gather(async () => ({ content: [] }), { ...BUSINESS, companies: [] }, { internships: false, newgrad: false }, NOW, found);
+	assert.equal(openings.length, 1, "rows with no link, or long past, are left out");
+	assert.equal(openings[0].id, "found:https://app.joinhandshake.com/jobs/1");
+	const r = j.score(openings[0], BUSINESS, NOW);
+	assert.ok(r.score >= 50 && r.why.includes("from Handshake"));
+	assert.deepEqual(j.fromFound(null, NOW.toISOString()), []);
+	assert.deepEqual(j.fromFound({ found: "nope" }, NOW.toISOString()), []);
+	assert.equal(j.foundPath("raw/Career/openings.json"), "raw/Career/found.json");
 });

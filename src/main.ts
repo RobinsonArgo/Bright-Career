@@ -1,6 +1,6 @@
 import { App, FileSystemAdapter, Notice, Plugin, PluginSettingTab, Setting, TFile, normalizePath, requestUrl } from "obsidian";
 import { askClaude } from "./claude";
-import { due, gather, merge, parseStore, running, type Match, type Profile, type Sources, type Store, type Until } from "./jobs";
+import { due, foundPath, gather, merge, parseStore, running, type Match, type Profile, type Sources, type Store, type Until } from "./jobs";
 import {
 	applicationNote, applicationTitle, contactNote, isoDay, projectNote, readApplication, readContact, readProject, resumeNote, safeName,
 	type Application, type Contact, type Project,
@@ -31,7 +31,7 @@ export interface Settings {
 export const DEFAULTS: Settings = {
 	profile: {
 		school: "", degree: "", gradYear: "", levels: ["internship"], terms: [], roles: [], skills: [], locations: [], remote: true,
-		citizen: true, sponsorship: false, avoid: ["senior", "staff", "principal", "phd"], companies: [],
+		citizen: true, sponsorship: false, avoid: ["senior", "staff", "principal", "phd"], companies: [], sites: [],
 	},
 	sources: { internships: true, newgrad: false },
 	until: "always",
@@ -49,7 +49,7 @@ export const DEFAULTS: Settings = {
 };
 
 /** Raise this whenever career-skill.txt changes, so vaults get the new text. */
-const SKILL_VERSION = 1;
+const SKILL_VERSION = 2;
 
 export default class BrightCareer extends Plugin {
 	settings: Settings = DEFAULTS;
@@ -79,7 +79,10 @@ export default class BrightCareer extends Plugin {
 		this.registerInterval(window.setInterval(() => void this.tick(), 60 * 1000));
 		const watched = () => [this.settings.storePath].map(normalizePath);
 		this.registerEvent(this.app.vault.on("modify", (f) => { if (watched().includes(f.path) && !this.searching) void this.reload(); }));
-		const fromSetup = (f: { path: string }) => { if (f.path === STARTER) void this.applyStarter().then(() => this.redraw()); };
+		const fromSetup = (f: { path: string }) => {
+			if (f.path === STARTER) void this.applyStarter().then(() => this.redraw());
+			else if (f.path === normalizePath(foundPath(this.settings.storePath))) void this.search(false);
+		};
 		this.registerEvent(this.app.vault.on("create", fromSetup));
 		this.registerEvent(this.app.vault.on("modify", fromSetup));
 		this.registerEvent(this.app.metadataCache.on("changed", (f) => { if (f.path.endsWith(".md")) this.redrawSoon(); }));
@@ -142,7 +145,7 @@ export default class BrightCareer extends Plugin {
 		try {
 			const get = async (url: string) => (await requestUrl({ url, headers: { Accept: "application/json" } })).json as unknown;
 			const now = new Date(), s = this.settings;
-			const { openings, problems } = await gather(get, s.profile, s.sources, now);
+			const { openings, problems } = await gather(get, s.profile, s.sources, now, await this.readFound());
 			const { store, added } = merge(this.store, openings, s.profile, now, 400, s.autoQueue);
 			this.store = { ...store, problems };
 			await this.writeStore();
@@ -157,6 +160,15 @@ export default class BrightCareer extends Plugin {
 			this.redraw();
 		}
 	}
+
+	/** What the assistant found on the student's own job sites, if it has looked. */
+	private async readFound(): Promise<unknown> {
+		const path = normalizePath(foundPath(this.settings.storePath));
+		try { return (await this.app.vault.adapter.exists(path)) ? JSON.parse(await this.app.vault.adapter.read(path)) : null; } catch { return null; }
+	}
+
+	/** Ask the assistant to look where this add-on can't: the job sites the student signs in to, employers' own pages and the web. */
+	findOnMySites() { this.ask(`${this.ai.skill}career find: look for openings that fit me on my own job sites and the web, and add them to Bright Career.`); }
 
 	private async writeStore() {
 		const path = normalizePath(this.settings.storePath), folder = path.split("/").slice(0, -1).join("/");

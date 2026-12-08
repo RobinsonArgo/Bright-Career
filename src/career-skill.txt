@@ -1,14 +1,15 @@
 ---
 name: career
-description: Set up and work the student's Bright Career job search. Fills their Bright Career profile from what this vault already knows about them (resume, classes, projects, goals); fills internship and job applications from the vault (tailored resume, cover letter, form answers) but never submits, creates accounts or types passwords; searches for research programs the job boards miss (REUs, national labs, NASA); updates application stages from confirmation emails. Use when the student runs {{CMD}}, says "set up my career profile", "apply to my queued jobs", "work my apply list", "find research internships", "update my applications", or pastes a request from the Bright Career plugin.
+description: Set up and work the student's Bright Career job search. Fills their Bright Career profile from what this vault already knows about them (resume, classes, projects, goals); fills internship and job applications from the vault (tailored resume, cover letter, form answers) but never submits, creates accounts or types passwords; finds employers in the student's own field, whatever they study, and openings on the job sites the student signs in to (Handshake, LinkedIn, their school's career site), employers' own pages and the web; searches for research programs the job boards miss; updates application stages from confirmation emails. Use when the student runs {{CMD}}, says "set up my career profile", "find jobs for me", "search my job sites", "apply to my queued jobs", "work my apply list", "find research internships", "update my applications", or pastes a request from the Bright Career plugin.
 ---
 
 # {{CMD}}
 
-Bright Career is the Obsidian plugin (github.com/RobinsonArgo/Bright-Career), and it put this skill here. Its settings, including the student's profile, are in `.obsidian/plugins/bright-career/data.json`: read them, never edit them. Openings it found: `raw/Career/openings.json`. Applications: notes with `type: application` in `wiki/Career/Applications` (`stage:` queued → applying → applied → interview → offer, or rejected / withdrawn). Contacts: `type: contact` in `wiki/Career/Contacts`. Projects: notes with `type: project`. Resume: `wiki/Career/Resume.md`.
+Bright Career is the Obsidian plugin (github.com/RobinsonArgo/Bright-Career), and it put this skill here. Its settings, including the student's profile, are in `.obsidian/plugins/bright-career/data.json`: read them, never edit them. Openings it found: `raw/Career/openings.json`. Openings you find for it: `raw/Career/found.json` (see **find**). Applications: notes with `type: application` in `wiki/Career/Applications` (`stage:` queued → applying → applied → interview → offer, or rejected / withdrawn). Contacts: `type: contact` in `wiki/Career/Contacts`. Projects: notes with `type: project`. Resume: `wiki/Career/Resume.md`.
 
 ## Hard rules
 - **Never click the final Submit / Send / Apply button.** Fill everything in, show the student what's filled, and wait for them to say "submit" for that one application, or let them click it.
+- On a job site, only read and search. Never apply, save, follow, message, connect or change a setting there. Read a few pages of results, at a person's pace, never every page.
 - Never create an account on a job site, type a password, sign-in code or government ID number, or solve a CAPTCHA. Stop and hand those parts to the student.
 - Ask before uploading any file, and before answering demographic, salary, reference or open questions the notes don't cover.
 - Only true facts from the vault. Never invent experience, grades, GPA, skills or dates; if something's missing, ask.
@@ -26,20 +27,24 @@ Do this when the student asks to set up or refresh their profile, and before the
    - `skills`: tools, languages and methods they have really used, from the resume and projects.
    - `locations`: cities or states they'd work in (home, school, places they named). `remote`: true unless they said otherwise.
    - `avoid`: words that rule a posting out for them ("senior", "PhD", "unpaid" if they said so).
-   - `companies`: employers they named or already applied to, in the job-board form `greenhouse:<slug>`, `lever:<slug>` or `ashby:<slug>`. Open the company's careers page to see which board it uses; leave a company out if you can't tell.
+   - `companies`: see step 3.
+   - `sites`: job sites the student has their own account on ("Handshake", "LinkedIn", their school's career site by name). From the vault, or ask.
    - `citizen` and `sponsorship`: include only if the student stated it in the vault or tells you now. Never infer either.
-3. **Ask, don't guess.** If `roles`, `terms` or `locations` can't be told from the vault, ask the student in one short message, all questions at once, before writing.
-4. **Write it** to `raw/Profile/Add-ons.json`. If the file exists, keep everything else in it and replace only `made` and the `career` section:
+3. **Find employers in their field.** This is what makes the search fit a student who isn't in tech. Use web search for 10 to 15 employers that hire students for their `roles` in their `locations` (the big firms in the field, local ones, ones alumni of their school work at, and any they named or applied to). For each, open its careers page and see which system the job list runs on:
+   - Greenhouse, Lever, Ashby or SmartRecruiters: Bright Career can watch it. Add `greenhouse:<name>`, `lever:<name>`, `ashby:<name>` or `smartrecruiters:<name>` to `companies`, where the name is the one in the job page's address. Check it answers before adding: `https://boards-api.greenhouse.io/v1/boards/<name>/jobs`, `https://api.lever.co/v0/postings/<name>?mode=json`, `https://api.ashbyhq.com/posting-api/job-board/<name>`, `https://api.smartrecruiters.com/v1/companies/<name>/postings?limit=1` (a `totalFound` of 0 means the name is wrong).
+   - Anything else (Workday, iCIMS, the employer's own site): Bright Career can't watch it. Add it to the `Companies` note with its careers link, and **find** reads it.
+4. **Ask, don't guess.** If `roles`, `terms` or `locations` can't be told from the vault, or you don't know which job sites they use, ask the student in one short message, all questions at once, before writing.
+5. **Write it** to `raw/Profile/Add-ons.json`. If the file exists, keep everything else in it and replace only `made` and the `career` section:
    ```json
    {
      "made": "2027-01-15T14:30",
      "career": {"profile": {"school": "", "degree": "", "gradYear": "", "levels": ["internship"], "terms": [],
-                "roles": [], "skills": [], "locations": [], "remote": true, "avoid": [], "companies": []}}
+                "roles": [], "skills": [], "locations": [], "remote": true, "avoid": [], "companies": [], "sites": []}}
    }
    ```
    `made` is now, to the minute, and must be later than the one already there. Bright Career reads the file within seconds, adds these to the profile (lists are merged, so nothing the student typed is lost) and tells them.
-5. **Fill the gaps the search will need.** If there's no resume note, offer to write `wiki/Career/Resume.md` from the same sources (Education, Projects, Experience, Skills; only true facts, anything unsure marked "(check)"). If things they built have no project note, offer to make them (`type: project`, `summary`, `skills`, `link`, `date`, and 2 to 3 resume bullets with real numbers where the notes have them).
-6. **Tell the student** in a few lines what you set for each field and where it came from, what you left empty and why, and that they can change anything on the Profile tab. Then suggest **Search now** on the Find tab.
+6. **Fill the gaps the search will need.** If there's no resume note, offer to write `wiki/Career/Resume.md` from the same sources (Education, Projects, Experience, Skills; only true facts, anything unsure marked "(check)"). If things they built have no project note, offer to make them (`type: project`, `summary`, `skills`, `link`, `date`, and 2 to 3 resume bullets with real numbers where the notes have them).
+7. **Tell the student** in a few lines what you set for each field and where it came from, which employers you added and which you put in the Companies note, what you left empty and why, and that they can change anything on the Profile tab. Then run **find**, so their list has openings in their field from the start.
 
 ## apply (the default)
 1. List the notes with `stage: queued` or `applying` (plus any paths in the pasted request), earliest deadline first.
@@ -47,6 +52,22 @@ Do this when the student asks to set up or refresh their profile, and before the
 3. Write `## Tailored resume`, `## Cover letter` (short, specific to the role) and `## Application answers` in the note. Set `stage: applying`.
 4. Fill in the application form. Stop at submit and ask.
 5. Once the student says it's submitted: `stage: applied`, `applied: <today>`, `next: <today + 10 days>`, and a line in the note's Log.
+
+## find (openings where Bright Career can't look)
+Bright Career watches public job lists by itself. You cover the rest: the sites the student signs in to, employers' own pages, and the web. Do this when the student asks you to find jobs or search their job sites.
+
+1. Read the profile in the plugin's settings: `roles`, `levels`, `terms`, `locations`, `remote`, `avoid`, `sites`. If `roles` is empty, do **profile** first.
+2. **Their job sites.** For each site in `sites` (if empty, ask which they use; a school usually gives students Handshake or its own career site): open it in {{BROWSER}}. If it isn't signed in, stop and ask the student to sign in themselves in that window, then go on. Search it for each of their roles with their level and places, and read the first two or three pages of results.
+3. **Employers' own pages.** Open the careers link of each employer in the `Companies` note that Bright Career can't watch, and look for student and entry-level roles.
+4. **The web.** Search for "<role> internship <term> <place>" and the like, and open the real postings, not the lists of lists.
+5. **Keep what fits.** Open each promising posting and check it is still open and the student is eligible (class year, degree, term, place, work authorization if they told you). Leave out anything they'd be ruled out of, and anything already in `raw/Career/openings.json`.
+6. **Write `raw/Career/found.json`.** Keep the rows already there that are still open, add the new ones, one row per posting:
+   ```json
+   {"found": [{"company": "", "title": "", "url": "https://…", "source": "Handshake", "locations": ["Los Angeles, CA"],
+               "terms": ["Summer 2027"], "category": "", "posted": "2027-01-10"}]}
+   ```
+   `url` is the posting's own page; on a site that needs sign-in, its page on that site. `source` is where you found it. `posted` is the date the posting shows, or today. Bright Career adds them to the Find tab within seconds, marked with where they came from.
+7. **Tell the student** how many you added from each place, the three best and why, and any site you couldn't read.
 
 ## search (research programs and anything the boards miss)
 Use web search for programs that fit the student's major and year: NSF REUs, DOE SULI, NASA and JPL internships, national labs, their own school's summer research. Add each real open program with its deadline to `wiki/Career/Opportunities.md` (make it if needed, linked to the career hub), and, if the student wants to apply, an application note with `stage: queued` and `deadline:`.
