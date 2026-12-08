@@ -30,7 +30,7 @@ export class CareerView extends ItemView {
 		if (el.contains(activeDocument.activeElement) && activeDocument.activeElement?.matches("input, textarea")) return; // don't redraw under someone typing
 		const scroll = el.querySelector(".bk-body")?.scrollTop ?? 0;
 		el.empty();
-		if (!p.linked) { showNeedsArgoLink(el, "Bright Career", () => void p.checkLink()); return; }
+		if (!p.linked) { showNeedsArgoLink(el, "Bright Career", () => void p.checkLink(), p.ai); return; }
 		const top = el.createDiv("bk-top");
 		top.createSpan({ cls: "bk-brand", text: "BRIGHT CAREER" });
 		const tabs = top.createDiv("bk-chips");
@@ -81,7 +81,7 @@ export class CareerView extends ItemView {
 		const all = p.store.openings;
 		const count = (f: string) => all.filter((m) => (f === "all" ? m.status !== "hidden" : m.status === f) && (f !== "new" || m.score >= s.minScore)).length;
 		const row = body.createDiv("bk-chips bk-filter");
-		for (const [id, label] of FILTERS) this.chip(row, `${label} · ${count(id)}`, s.filter === id, () => { s.filter = id; void p.saveSettings(); this.draw(); });
+		for (const [id, label] of FILTERS) this.chip(row, `${label.replace("Claude", p.ai.name)} · ${count(id)}`, s.filter === id, () => { s.filter = id; void p.saveSettings(); this.draw(); });
 		const box = row.createEl("input", { type: "search", cls: "bk-search", placeholder: "Filter by company, title or place" });
 		box.value = this.search;
 		box.addEventListener("input", () => {
@@ -92,8 +92,8 @@ export class CareerView extends ItemView {
 		const queued = all.filter((m) => m.status === "queued");
 		if (queued.length) {
 			const bar = body.createDiv("bk-applybar");
-			bar.createSpan({ text: `${queued.length} on your apply list. Claude tailors your resume, fills each application and stops before submitting, so you check and send each one.` });
-			this.button(bar, `Apply with Claude (${queued.length})`, () => void p.applyWithClaude(queued), true);
+			bar.createSpan({ text: `${queued.length} on your apply list. ${p.ai.name} tailors your resume, fills each application and stops before submitting, so you check and send each one.` });
+			this.button(bar, `Apply with ${p.ai.name} (${queued.length})`, () => void p.applyWithClaude(queued), true);
 		}
 
 		const list = all.filter((m) => (s.filter === "all" ? m.status !== "hidden" : m.status === s.filter) && (s.filter !== "new" || m.score >= s.minScore));
@@ -122,7 +122,7 @@ export class CareerView extends ItemView {
 		const btns = r.createDiv("bk-btns");
 		if (m.status === "new" || m.status === "hidden") this.button(btns, "Save", () => void p.setStatus([m.id], "saved"));
 		if (m.status !== "queued" && m.status !== "applying") this.button(btns, "Add to apply list", () => void p.setStatus([m.id], "queued"), true);
-		if (m.status === "queued") this.button(btns, "Apply with Claude", () => void p.applyWithClaude([m]), true);
+		if (m.status === "queued") this.button(btns, `Apply with ${p.ai.name}`, () => void p.applyWithClaude([m]), true);
 		if (m.status === "queued" || m.status === "saved") this.button(btns, "Remove", () => void p.setStatus([m.id], "new"));
 		if (m.status === "applying") this.button(btns, "Open note", () => void p.applicationFor(m).then((f) => p.app.workspace.getLeaf("tab").openFile(f)));
 		if (m.status !== "hidden") this.button(btns, "Hide", () => void p.setStatus([m.id], "hidden"));
@@ -148,7 +148,7 @@ export class CareerView extends ItemView {
 			col.createEl("h4", { text: `${title} · ${list.length}` });
 			for (const a of list) this.appCard(col, a, needsAttention(a, today));
 		}
-		if (!apps.length) body.createDiv({ cls: "bk-empty", text: "No applications yet. On the Find tab, add openings to your apply list, then Apply with Claude." });
+		if (!apps.length) body.createDiv({ cls: "bk-empty", text: `No applications yet. On the Find tab, add openings to your apply list, then Apply with ${p.ai.name}.` });
 	}
 
 	private appCard(parent: HTMLElement, a: Application, attention: string | null) {
@@ -161,7 +161,7 @@ export class CareerView extends ItemView {
 		if (attention) c.createDiv({ cls: "bk-warn", text: attention });
 		const row = c.createDiv("bk-btns");
 		const pick = row.createEl("select", { cls: "dropdown" });
-		for (const st of STAGES) pick.createEl("option", { text: STAGE_NAMES[st], value: st }).selected = st === a.stage;
+		for (const st of STAGES) pick.createEl("option", { text: STAGE_NAMES[st].replace("Claude", p.ai.name), value: st }).selected = st === a.stage;
 		pick.addEventListener("change", () => void p.setStage(a, pick.value));
 		this.button(row, "Note", () => void p.openPath(a.path));
 		if (a.url) this.button(row, "↗", () => window.open(a.url));
@@ -176,14 +176,14 @@ export class CareerView extends ItemView {
 		if (!(f instanceof TFile)) {
 			const box = body.createDiv("bk-empty");
 			box.createEl("h3", { text: "No resume note yet" });
-			box.createEl("p", { text: `Your resume lives in ${path} as Markdown: easy to edit, and Claude can tailor a copy for each application.` });
+			box.createEl("p", { text: `Your resume lives in ${path} as Markdown: easy to edit, and ${p.ai.name} can tailor a copy for each application.` });
 			this.button(box, "Start one from my profile and projects", () => void p.makeResume(), true);
-			this.button(box, "Ask Claude to write it from my vault", () => p.ask(`Write my one-page resume in ${path} (Markdown, sections: Education, Projects, Experience, Skills) from my notes in this vault: my classes, projects (notes with type: project), skills and activities. Only true facts; mark anything you're unsure of with (check). My profile:\n${p.profileText()}`));
+			this.button(box, `Ask ${p.ai.name} to write it from my vault`, () => p.ask(`Write my one-page resume in ${path} (Markdown, sections: Education, Projects, Experience, Skills) from my notes in this vault: my classes, projects (notes with type: project), skills and activities. Only true facts; mark anything you're unsure of with (check). My profile:\n${p.profileText()}`));
 			return;
 		}
 		this.button(row, "Edit", () => void p.openPath(path), true);
 		this.button(row, "Save as PDF", () => void this.app.workspace.getLeaf("tab").openFile(f).then(() => { (this.app as unknown as { commands: { executeCommandById(id: string): boolean } }).commands.executeCommandById("workspace:export-pdf"); }));
-		this.button(row, "Review it with Claude", () => p.ask(`Review my resume in ${path} like a recruiter for ${p.settings.profile.roles.join(", ") || "the roles I want"}: what's strong, what's weak, what's missing, and rewrite the weakest bullets with numbers where my notes support them. Ask before changing the note.`));
+		this.button(row, `Review it with ${p.ai.name}`, () => p.ask(`Review my resume in ${path} like a recruiter for ${p.settings.profile.roles.join(", ") || "the roles I want"}: what's strong, what's weak, what's missing, and rewrite the weakest bullets with numbers where my notes support them. Ask before changing the note.`));
 		const pick = row.createEl("select", { cls: "dropdown" });
 		pick.createEl("option", { text: "Tailor for an opening…", value: "" });
 		for (const m of p.store.openings.filter((x) => ["saved", "queued", "applying"].includes(x.status)).slice(0, 40)) pick.createEl("option", { text: `${m.company}: ${m.title}`, value: m.id });
@@ -202,7 +202,7 @@ export class CareerView extends ItemView {
 		const row = body.createDiv("bk-chips");
 		const name = row.createEl("input", { type: "text", cls: "bk-search", placeholder: "New project name" });
 		this.button(row, "Add project", () => { if (name.value.trim()) void p.newProject(name.value.trim()); else name.focus(); }, true);
-		this.button(row, "Find my projects with Claude", () => p.ask(`Look through this vault and my code folders for things I've built (apps, plugins, research, lab work, class projects). For each one that doesn't have a project note yet, make one in ${p.settings.projectFolder} with type: project, summary (one sentence), skills (list), link (repo or page) and date, plus 2–3 resume bullets with real numbers where my notes have them. Show me the list before writing.`));
+		this.button(row, `Find my projects with ${p.ai.name}`, () => p.ask(`Look through this vault and my code folders for things I've built (apps, plugins, research, lab work, class projects). For each one that doesn't have a project note yet, make one in ${p.settings.projectFolder} with type: project, summary (one sentence), skills (list), link (repo or page) and date, plus 2–3 resume bullets with real numbers where my notes have them. Show me the list before writing.`));
 		if (!list.length) { body.createDiv({ cls: "bk-empty", text: "No project notes yet. Any note with type: project shows up here." }); return; }
 		const grid = body.createDiv("bk-grid");
 		for (const x of list) {
@@ -254,8 +254,8 @@ export class CareerView extends ItemView {
 
 	private profile(body: HTMLElement) {
 		const p = this.plugin, s = p.settings, pr = s.profile;
-		body.createDiv({ cls: "bk-muted bk-hint", text: "What you're looking for. Openings are scored against this, and Claude uses it when filling applications. Saved in this vault only." });
-		this.button(body.createDiv("bk-chips"), "Fill this in from my vault with Claude", () => p.ask("Fill in my Bright Career profile from my notes (degree, graduation year, the roles and places I want, skills, companies I'm interested in). Tell me the values to type into the Profile tab, one per field, as comma-separated lists. Don't edit plugin files."));
+		body.createDiv({ cls: "bk-muted bk-hint", text: `What you're looking for. Openings are scored against this, and ${p.ai.name} uses it when filling applications. Saved in this vault only.` });
+		this.button(body.createDiv("bk-chips"), `Fill this in from my vault with ${p.ai.name}`, () => p.ask("Fill in my Bright Career profile from my notes (degree, graduation year, the roles and places I want, skills, companies I'm interested in). Tell me the values to type into the Profile tab, one per field, as comma-separated lists. Don't edit plugin files."));
 		const el = body.createDiv("bk-form");
 		const save = () => { void p.saveSettings(); };
 		const text = (name: string, desc: string, get: () => string, set: (v: string) => void, area = false) => {

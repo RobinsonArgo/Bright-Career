@@ -5,7 +5,7 @@ import {
 	applicationNote, applicationTitle, contactNote, isoDay, projectNote, readApplication, readContact, readProject, resumeNote, safeName,
 	type Application, type Contact, type Project,
 } from "./notes";
-import { hasArgoLink } from "./argo";
+import { CLAUDE, assistant, commandFor, hasArgoLink } from "./argo";
 import { STARTER, mergeList, newStarter } from "./starter";
 import { CareerView, VIEW } from "./view";
 
@@ -51,12 +51,14 @@ export default class BrightCareer extends Plugin {
 	store: Store = { checked: "", problems: [], openings: [] };
 	searching = false;
 	linked = false; // Bright Career runs only in an Argo-Link vault
+	ai = CLAUDE; // Codex in a vault set up for Codex
 	private status: HTMLElement | null = null;
 
 	async onload() {
 		const saved = (await this.loadData()) as Partial<Settings> | null;
 		this.settings = { ...structuredClone(DEFAULTS), ...saved, profile: { ...DEFAULTS.profile, ...saved?.profile }, sources: { ...DEFAULTS.sources, ...saved?.sources } };
 		this.linked = await hasArgoLink(this.app);
+		this.ai = await assistant(this.app);
 		await this.applyStarter();
 		this.registerView(VIEW, (leaf) => new CareerView(leaf, this));
 		this.addRibbonIcon("briefcase", "Open Bright Career", () => void this.open());
@@ -95,6 +97,7 @@ export default class BrightCareer extends Plugin {
 
 	async checkLink() {
 		this.linked = await hasArgoLink(this.app);
+		this.ai = await assistant(this.app);
 		if (this.linked) await this.reload();
 		else new Notice("Argo-Link isn't set up in this vault yet.");
 		this.redraw();
@@ -231,7 +234,7 @@ export default class BrightCareer extends Plugin {
 
 	ask(prompt: string) {
 		const a = this.app.vault.adapter;
-		askClaude(a instanceof FileSystemAdapter ? a.getBasePath() : null, prompt, this.settings.claude || "claude");
+		askClaude(a instanceof FileSystemAdapter ? a.getBasePath() : null, prompt, commandFor(this.ai, this.settings.claude), this.ai.app);
 	}
 
 	profileText(): string {
@@ -277,6 +280,6 @@ class CareerSettings extends PluginSettingTab {
 		path("Contacts folder", "New contact notes go here. Any note with type: contact counts.", "contactFolder");
 		path("Projects folder", "New project notes go here. Any note with type: project counts.", "projectFolder");
 		path("Resume note", "Your resume, in Markdown.", "resumeNote");
-		new Setting(el).setName("Claude Code command").setDesc("Apply with Claude and the other Claude buttons open this in a new terminal in your vault, and copy the request too.").addText((t) => t.setValue(s.claude).onChange(async (v) => { s.claude = v.trim() || "claude"; await p.saveSettings(); }));
+		new Setting(el).setName(`${p.ai.app} command`).setDesc(`Apply with ${p.ai.name} and the other ${p.ai.name} buttons open this in a new terminal in your vault, and copy the request too.`).addText((t) => t.setValue(commandFor(p.ai, s.claude)).onChange(async (v) => { s.claude = v.trim() || "claude"; await p.saveSettings(); }));
 	}
 }
