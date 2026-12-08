@@ -1,6 +1,6 @@
 {
 	"name": "bright-career",
-	"version": "0.5.0",
+	"version": "0.5.1",
 	"description": "Finds internships and jobs that fit you, lines up applications for Claude to fill in, and tracks them with your resume, projects and contacts.",
 	"main": "main.js",
 	"scripts": {

@@ -115,3 +115,14 @@ test("openings the assistant found on the student's own sites join the list and 
 	assert.deepEqual(j.fromFound({ found: "nope" }, NOW.toISOString()), []);
 	assert.equal(j.foundPath("raw/Career/openings.json"), "raw/Career/found.json");
 });
+
+test("a new student with an empty profile gets nothing, and openings outside their field are cleared out", () => {
+	const eng = { id: "simplify:1", source: "Simplify internships", company: "Acme", title: "Software Engineering Intern", url: "https://x.test/1", locations: ["Los Angeles, CA"], terms: [], category: "Software", posted: NOW.toISOString(), remote: false, sponsorship: "", degrees: [] };
+	const re = { ...eng, id: "simplify:2", company: "Brick", title: "Real Estate Intern", category: "" };
+	const empty = { ...BUSINESS, roles: [], companies: [] };
+	assert.equal(j.score(eng, empty, NOW), null);
+	assert.equal(j.merge({ checked: "", problems: [], openings: [] }, [eng, re], empty, NOW).store.openings.length, 0);
+	const old = { checked: "", problems: [], openings: [{ ...eng, score: 5, why: [], found: "", status: "new" }, { ...eng, id: "simplify:3", title: "Hardware Intern", score: 5, why: [], found: "", status: "saved" }] };
+	const { store } = j.merge(old, [re], BUSINESS, NOW);
+	assert.deepEqual(store.openings.map((m) => m.id).sort(), ["simplify:2", "simplify:3"], "the unread one goes; one the student saved stays");
+});

@@ -26,6 +26,7 @@ export interface Settings {
 	claude: string;
 	tab: string;
 	filter: string;
+	askedSetup?: boolean; // the first-run setup from the vault was started once
 	starterMade?: string; // when Argo-Link setup's profile was last applied
 }
 export const DEFAULTS: Settings = {
@@ -49,7 +50,7 @@ export const DEFAULTS: Settings = {
 };
 
 /** Raise this whenever career-skill.txt changes, so vaults get the new text. */
-const SKILL_VERSION = 2;
+const SKILL_VERSION = 3;
 
 export default class BrightCareer extends Plugin {
 	settings: Settings = DEFAULTS;
@@ -75,12 +76,12 @@ export default class BrightCareer extends Plugin {
 		this.status = this.addStatusBarItem();
 		this.status.addClass("mod-clickable");
 		this.status.addEventListener("click", () => void this.open());
-		this.app.workspace.onLayoutReady(() => { if (this.linked) void this.reload().then(() => window.setTimeout(() => void this.tick(), 15000)); });
+		this.app.workspace.onLayoutReady(() => { if (this.linked) void this.reload().then(() => { void this.firstRun(); window.setTimeout(() => void this.tick(), 15000); }); });
 		this.registerInterval(window.setInterval(() => void this.tick(), 60 * 1000));
 		const watched = () => [this.settings.storePath].map(normalizePath);
 		this.registerEvent(this.app.vault.on("modify", (f) => { if (watched().includes(f.path) && !this.searching) void this.reload(); }));
 		const fromSetup = (f: { path: string }) => {
-			if (f.path === STARTER) void this.applyStarter().then(() => this.redraw());
+			if (f.path === STARTER) void this.applyStarter().then(() => this.search(false));
 			else if (f.path === normalizePath(foundPath(this.settings.storePath))) void this.search(false);
 		};
 		this.registerEvent(this.app.vault.on("create", fromSetup));
@@ -94,6 +95,15 @@ export default class BrightCareer extends Plugin {
 	async putSkill() {
 		if (!this.linked) return;
 		try { await installSkill(this.app, this.ai, SKILL, SKILL_VERSION); } catch (e) { console.error("Bright Career couldn't write its skill", e); }
+	}
+
+	/** Right after install the profile is empty: start the setup from the vault once, so the first openings the student sees are in their field. */
+	async firstRun() {
+		if (this.settings.askedSetup || this.settings.profile.roles.length) return;
+		this.settings.askedSetup = true;
+		await this.saveSettings();
+		new Notice(`Bright Career: ${this.ai.name} is setting up your profile from your vault and looking for openings in your field. This can take a while.`, 12000);
+		this.setUpFromVault();
 	}
 
 	/** Ask the vault's assistant to fill the profile from what the vault already knows about the student. */
@@ -140,6 +150,7 @@ export default class BrightCareer extends Plugin {
 	async search(manual: boolean) {
 		if (!this.linked) { if (manual) new Notice("Bright Career needs Argo-Link in this vault."); return; }
 		if (this.searching) return;
+		if (!this.settings.profile.roles.length && !this.settings.profile.companies.length) { if (manual) new Notice("Fill in your profile first (Profile tab, or Set me up from my vault), so the search knows your field."); return; }
 		this.searching = true;
 		this.redraw();
 		try {

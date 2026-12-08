@@ -30,7 +30,7 @@ Do this when the student asks to set up or refresh their profile, and before the
    - `companies`: see step 3.
    - `sites`: job sites the student has their own account on ("Handshake", "LinkedIn", their school's career site by name). From the vault, or ask.
    - `citizen` and `sponsorship`: include only if the student stated it in the vault or tells you now. Never infer either.
-3. **Find employers in their field.** This is what makes the search fit a student who isn't in tech. Use web search for 10 to 15 employers that hire students for their `roles` in their `locations` (the big firms in the field, local ones, ones alumni of their school work at, and any they named or applied to). For each, open its careers page and see which system the job list runs on:
+3. **Find employers in their field.** This is what makes the search fit a student who isn't in tech. Take the time to do this well; a thin list means an empty Find tab. Use web search for at least 25 employers that hire students for their `roles` in their `locations` (the big firms in the field, local ones, ones alumni of their school work at, and any they named or applied to). For each, open its careers page and see which system the job list runs on:
    - Greenhouse, Lever, Ashby or SmartRecruiters: Bright Career can watch it. Add `greenhouse:<name>`, `lever:<name>`, `ashby:<name>` or `smartrecruiters:<name>` to `companies`, where the name is the one in the job page's address. Check it answers before adding: `https://boards-api.greenhouse.io/v1/boards/<name>/jobs`, `https://api.lever.co/v0/postings/<name>?mode=json`, `https://api.ashbyhq.com/posting-api/job-board/<name>`, `https://api.smartrecruiters.com/v1/companies/<name>/postings?limit=1` (a `totalFound` of 0 means the name is wrong).
    - Anything else (Workday, iCIMS, the employer's own site): Bright Career can't watch it. Add it to the `Companies` note with its careers link, and **find** reads it.
 4. **Ask, don't guess.** If `roles`, `terms` or `locations` can't be told from the vault, or you don't know which job sites they use, ask the student in one short message, all questions at once, before writing.
@@ -57,7 +57,7 @@ Do this when the student asks to set up or refresh their profile, and before the
 Bright Career watches public job lists by itself. You cover the rest: the sites the student signs in to, employers' own pages, and the web. Do this when the student asks you to find jobs or search their job sites.
 
 1. Read the profile in the plugin's settings: `roles`, `levels`, `terms`, `locations`, `remote`, `avoid`, `sites`. If `roles` is empty, do **profile** first.
-2. **Their job sites.** For each site in `sites` (if empty, ask which they use; a school usually gives students Handshake or its own career site): open it in {{BROWSER}}. If it isn't signed in, stop and ask the student to sign in themselves in that window, then go on. Search it for each of their roles with their level and places, and read the first two or three pages of results.
+2. **Their job sites.** For each site in `sites` (if empty, ask which they use; a school usually gives students Handshake or its own career site): open it in {{BROWSER}}. If it isn't signed in, stop and ask the student to sign in themselves in that window, then go on. Search it for each of their roles with their level and places, and read the first two or three pages of results for each search.
 3. **Employers' own pages.** Open the careers link of each employer in the `Companies` note that Bright Career can't watch, and look for student and entry-level roles.
 4. **The web.** Search for "<role> internship <term> <place>" and the like, and open the real postings, not the lists of lists.
 5. **Keep what fits.** Open each promising posting and check it is still open and the student is eligible (class year, degree, term, place, work authorization if they told you). Leave out anything they'd be ruled out of, and anything already in `raw/Career/openings.json`.
@@ -67,7 +67,8 @@ Bright Career watches public job lists by itself. You cover the rest: the sites 
                "terms": ["Summer 2027"], "category": "", "posted": "2027-01-10"}]}
    ```
    `url` is the posting's own page; on a site that needs sign-in, its page on that site. `source` is where you found it. `posted` is the date the posting shows, or today. Bright Career adds them to the Find tab within seconds, marked with where they came from.
-7. **Tell the student** how many you added from each place, the three best and why, and any site you couldn't read.
+7. **Enough to choose from.** On the first run, keep going through their roles, places and employers until `found.json` has at least 40 openings that really fit, or you have run out of places to look. Never pad it with postings that don't fit.
+8. **Tell the student** how many you added from each place, the three best and why, and any site you couldn't read.
 
 ## search (research programs and anything the boards miss)
 Use web search for programs that fit the student's major and year: NSF REUs, DOE SULI, NASA and JPL internships, national labs, their own school's summer research. Add each real open program with its deadline to `wiki/Career/Opportunities.md` (make it if needed, linked to the career hub), and, if the student wants to apply, an application note with `stage: queued` and `deadline:`.

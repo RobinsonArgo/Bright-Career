@@ -183,7 +183,10 @@ export function score(o: Opening, p: Profile, now: Date): { score: number; why: 
 	if (skillHits.length) { s += Math.min(15, 5 * skillHits.length); why.push(skillHits.slice(0, 3).join(", ")); }
 	const place = o.locations.find((l) => p.locations.some((x) => has(l, x)));
 	if (place) { s += 15; why.push(place); } else if (p.remote && remoteHere(o)) { s += 10; why.push("remote"); }
-	if (p.companies.some((c) => { const b = boardUrl(c); return !!b && (b.board.toLowerCase() === o.company.toLowerCase() || o.id.startsWith(`${b.kind}:${b.board}:`)); })) { s += 10; why.push("on your list"); }
+	const listed = p.companies.some((c) => { const b = boardUrl(c); return !!b && (b.board.toLowerCase() === o.company.toLowerCase() || o.id.startsWith(`${b.kind}:${b.board}:`)); });
+	// Nothing to do with the work they want: not theirs. An empty profile keeps nothing, so a new student never gets someone else's field.
+	if (!roleHits.length && !catHits.length && !listed && !isFound(o)) return null;
+	if (listed) { s += 10; why.push("on your list"); }
 	const days = (now.getTime() - Date.parse(o.posted)) / 864e5;
 	if (days <= 3) { s += 10; why.push("posted in the last 3 days"); } else if (days > 30) s -= 10;
 	if (isFound(o)) { s += 30; why.push(`from ${o.source}`); } // their assistant already read it against their profile
@@ -208,7 +211,8 @@ export function merge(store: Store, found: Opening[], p: Profile, now: Date, kee
 		byId.set(o.id, m);
 		added.push(m);
 	}
-	const kept = [...byId.values()].sort((a, b) => b.score - a.score || b.posted.localeCompare(a.posted));
+	// Unread openings that no longer fit (the profile changed, or they were kept by an older version) go.
+	const kept = [...byId.values()].filter((m) => m.status !== "new" || score(m, p, now) !== null).sort((a, b) => b.score - a.score || b.posted.localeCompare(a.posted));
 	const acted = kept.filter((m) => m.status !== "new");
 	const fresh = kept.filter((m) => m.status === "new").slice(0, Math.max(0, keep - acted.length));
 	return { store: { ...store, checked: iso, openings: [...acted, ...fresh].sort((a, b) => b.score - a.score) }, added };
