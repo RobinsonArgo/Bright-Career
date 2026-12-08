@@ -7,6 +7,8 @@ import {
 } from "./notes";
 import { CLAUDE, assistant, commandFor, hasArgoLink } from "./argo";
 import { STARTER, mergeList, newStarter } from "./starter";
+import { installSkill } from "./skill";
+import SKILL from "./career-skill.txt";
 import { CareerView, VIEW } from "./view";
 
 export interface Settings {
@@ -46,6 +48,9 @@ export const DEFAULTS: Settings = {
 	filter: "new",
 };
 
+/** Raise this whenever career-skill.txt changes, so vaults get the new text. */
+const SKILL_VERSION = 1;
+
 export default class BrightCareer extends Plugin {
 	settings: Settings = DEFAULTS;
 	store: Store = { checked: "", problems: [], openings: [] };
@@ -59,6 +64,7 @@ export default class BrightCareer extends Plugin {
 		this.settings = { ...structuredClone(DEFAULTS), ...saved, profile: { ...DEFAULTS.profile, ...saved?.profile }, sources: { ...DEFAULTS.sources, ...saved?.sources } };
 		this.linked = await hasArgoLink(this.app);
 		this.ai = await assistant(this.app);
+		await this.putSkill();
 		await this.applyStarter();
 		this.registerView(VIEW, (leaf) => new CareerView(leaf, this));
 		this.addRibbonIcon("briefcase", "Open Bright Career", () => void this.open());
@@ -81,7 +87,16 @@ export default class BrightCareer extends Plugin {
 
 	async saveSettings() { await this.saveData(this.settings); }
 
-	/** Fill the profile from Argo-Link setup (raw/Profile/Add-ons.json): its answers win, lists are merged, the student can edit after. */
+	/** The career skill goes into an Argo-Link vault, where its assistant looks for skills. */
+	async putSkill() {
+		if (!this.linked) return;
+		try { await installSkill(this.app, this.ai, SKILL, SKILL_VERSION); } catch (e) { console.error("Bright Career couldn't write its skill", e); }
+	}
+
+	/** Ask the vault's assistant to fill the profile from what the vault already knows about the student. */
+	setUpFromVault() { this.ask(`${this.ai.skill}career profile: set up my Bright Career profile from what this vault already knows about me.`); }
+
+	/** Fill the profile from raw/Profile/Add-ons.json, which the career skill writes: its answers win, lists are merged, the student can edit after. */
 	async applyStarter() {
 		const st = await newStarter<{ profile?: Partial<Profile> }>(this.app, "career", this.settings.starterMade);
 		if (!st?.data.profile) return;
@@ -92,12 +107,13 @@ export default class BrightCareer extends Plugin {
 		}
 		this.settings.starterMade = st.made;
 		await this.saveSettings();
-		new Notice("Bright Career: profile filled in from your Argo-Link setup. Change anything on the Profile tab.");
+		new Notice("Bright Career: profile filled in from your vault. Change anything on the Profile tab.");
 	}
 
 	async checkLink() {
 		this.linked = await hasArgoLink(this.app);
 		this.ai = await assistant(this.app);
+		await this.putSkill();
 		if (this.linked) await this.reload();
 		else new Notice("Argo-Link isn't set up in this vault yet.");
 		this.redraw();
@@ -257,9 +273,9 @@ export default class BrightCareer extends Plugin {
 			`Help me apply to ${list.length === 1 ? "this opening" : `these ${list.length} openings`}, one at a time. Each has an application note:`,
 			...notes.map((n) => `- ${n}`), "",
 			"For each one:",
-			`1. Read the posting (the note's url, in Chrome) and my resume note (${this.settings.resumeNote}), projects (notes with type: project) and profile below. If the posting says I don't qualify (year, degree, citizenship, deadline passed), tell me and set stage: withdrawn with the reason in the Log.`,
+			`1. Read the posting (the note's url, in ${this.ai.browser}) and my resume note (${this.settings.resumeNote}), projects (notes with type: project) and profile below. If the posting says I don't qualify (year, degree, citizenship, deadline passed), tell me and set stage: withdrawn with the reason in the Log.`,
 			"2. Write a tailored resume and a short cover letter into the note's sections, using only true facts from my notes. Never invent experience, grades or skills.",
-			"3. Open the application in Chrome and fill it in from my resume and profile. If it needs an account, a password, a sign-in code or a CAPTCHA, stop and let me do that part. Ask me before uploading any file or answering anything my notes don't cover (demographics, salary, references).",
+			`3. Open the application in ${this.ai.browser} and fill it in from my resume and profile. If it needs an account, a password, a sign-in code or a CAPTCHA, stop and let me do that part. Ask me before uploading any file or answering anything my notes don't cover (demographics, salary, references).`,
 			"4. Stop before the final submit: show me what you filled in and wait for me to say submit, or let me click it myself.",
 			"5. Once it's submitted, set stage: applied, applied: today and next: 10 days from today in the note, and add a line to its Log. Set stage: applying while you work on it.",
 			"", "My profile:", this.profileText(),

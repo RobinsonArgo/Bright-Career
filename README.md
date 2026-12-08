@@ -5,7 +5,7 @@ Finds internships and jobs that fit you, keeps an apply list, and hands it to [C
 Tell it how long to keep looking: **1 hour, 4 hours, 1 day, 1 week, or always**, and turn it off any time. While it's on, it checks every 30 minutes and scores each new opening against your profile: your degree, the kinds of work you want, your skills, places and terms.
 
 
-**Bright Career is an add-on to [Argo-Link](https://github.com/RobinsonArgo/Argo-Link).** It's a separate download, but it only runs in a vault Argo-Link set up: Argo-Link brings in your classes, chats and documents and gives Claude the skills Bright Career uses (`/career`). Install Argo-Link first. Argo-Link's `/setup` fills in your profile (degree, graduation year, the work you want, skills, places, target companies) from what it learned about you, so searching starts right away; change anything on the Profile tab.
+**Bright Career is an add-on to [Argo-Link](https://github.com/RobinsonArgo/Argo-Link).** It's a separate download, but it only runs in a vault Argo-Link set up: Argo-Link brings in your classes, chats and documents. Bright Career puts its own skill (`/career`, or `$career` in a Codex vault) into the vault, so Claude or Codex knows how to set up your profile and fill applications. Install Argo-Link first. Press **Set me up from my vault** and your profile (degree, graduation year, the work you want, skills, places, target companies) is filled in from what the vault already knows about you, so searching starts right away; change anything on the Profile tab.
 ## Tabs
 
 | Tab | What it does |
@@ -89,7 +89,7 @@ By hand: put `main.js`, `manifest.json` and `styles.css` from the [latest releas
 
 ## First steps
 
-1. Open it from the briefcase in the ribbon and go to **Profile**. Fill in what you're studying and the kinds of work you want (or press **Fill this in from my vault with Claude**).
+1. Open it from the briefcase in the ribbon and go to **Profile**. Fill in what you're studying and the kinds of work you want (or press **Set me up from my vault**: Claude, or Codex in a Codex vault, reads your resume, classes, projects and goals and fills the profile in for you).
 2. On **Find**, pick how long to keep looking, or press **Search now**.
 3. Make your resume on the **Resume** tab, and add your projects. Claude uses both when it applies.
 

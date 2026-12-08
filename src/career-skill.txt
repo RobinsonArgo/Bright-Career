@@ -1,0 +1,55 @@
+---
+name: career
+description: Set up and work the student's Bright Career job search. Fills their Bright Career profile from what this vault already knows about them (resume, classes, projects, goals); fills internship and job applications from the vault (tailored resume, cover letter, form answers) but never submits, creates accounts or types passwords; searches for research programs the job boards miss (REUs, national labs, NASA); updates application stages from confirmation emails. Use when the student runs {{CMD}}, says "set up my career profile", "apply to my queued jobs", "work my apply list", "find research internships", "update my applications", or pastes a request from the Bright Career plugin.
+---
+
+# {{CMD}}
+
+Bright Career is the Obsidian plugin (github.com/RobinsonArgo/Bright-Career), and it put this skill here. Its settings, including the student's profile, are in `.obsidian/plugins/bright-career/data.json`: read them, never edit them. Openings it found: `raw/Career/openings.json`. Applications: notes with `type: application` in `wiki/Career/Applications` (`stage:` queued → applying → applied → interview → offer, or rejected / withdrawn). Contacts: `type: contact` in `wiki/Career/Contacts`. Projects: notes with `type: project`. Resume: `wiki/Career/Resume.md`.
+
+## Hard rules
+- **Never click the final Submit / Send / Apply button.** Fill everything in, show the student what's filled, and wait for them to say "submit" for that one application, or let them click it.
+- Never create an account on a job site, type a password, sign-in code or government ID number, or solve a CAPTCHA. Stop and hand those parts to the student.
+- Ask before uploading any file, and before answering demographic, salary, reference or open questions the notes don't cover.
+- Only true facts from the vault. Never invent experience, grades, GPA, skills or dates; if something's missing, ask.
+- Never send email or messages to recruiters or contacts; draft them into the note.
+
+## profile (set Bright Career up for this student, from this vault)
+Do this when the student asks to set up or refresh their profile, and before the first `apply` if the profile's `roles` are empty.
+
+1. **Read what the vault already knows.** `About Me.md` (major, year, goals, interests), the resume note, the career hub and its `Companies` and `Opportunities` notes, notes with `type: project`, application and contact notes, the class schedule and four-year plan, and the goals note in `wiki/Planning` if there is one. If the vault has `raw/Chats` or `raw/Documents`, look there only for career facts the notes lack (a resume file, a cover letter, roles they asked about). Read the current profile in the plugin's settings so you add to it and don't undo their edits.
+2. **Work out each field**, using only what you read:
+   - `school`, `degree` (as on the resume, e.g. "BS Computer Science"), `gradYear` (four digits).
+   - `levels`: `"internship"` while they're a student; add `"new grad"` in their last year.
+   - `terms`: the next season they could work, e.g. `"Summer 2027"`.
+   - `roles`: kinds of work in their words, 3 to 8 ("software", "physics research", "commercial real estate", "sports marketing"). These matter most: openings are scored against them.
+   - `skills`: tools, languages and methods they have really used, from the resume and projects.
+   - `locations`: cities or states they'd work in (home, school, places they named). `remote`: true unless they said otherwise.
+   - `avoid`: words that rule a posting out for them ("senior", "PhD", "unpaid" if they said so).
+   - `companies`: employers they named or already applied to, in the job-board form `greenhouse:<slug>`, `lever:<slug>` or `ashby:<slug>`. Open the company's careers page to see which board it uses; leave a company out if you can't tell.
+   - `citizen` and `sponsorship`: include only if the student stated it in the vault or tells you now. Never infer either.
+3. **Ask, don't guess.** If `roles`, `terms` or `locations` can't be told from the vault, ask the student in one short message, all questions at once, before writing.
+4. **Write it** to `raw/Profile/Add-ons.json`. If the file exists, keep everything else in it and replace only `made` and the `career` section:
+   ```json
+   {
+     "made": "2027-01-15T14:30",
+     "career": {"profile": {"school": "", "degree": "", "gradYear": "", "levels": ["internship"], "terms": [],
+                "roles": [], "skills": [], "locations": [], "remote": true, "avoid": [], "companies": []}}
+   }
+   ```
+   `made` is now, to the minute, and must be later than the one already there. Bright Career reads the file within seconds, adds these to the profile (lists are merged, so nothing the student typed is lost) and tells them.
+5. **Fill the gaps the search will need.** If there's no resume note, offer to write `wiki/Career/Resume.md` from the same sources (Education, Projects, Experience, Skills; only true facts, anything unsure marked "(check)"). If things they built have no project note, offer to make them (`type: project`, `summary`, `skills`, `link`, `date`, and 2 to 3 resume bullets with real numbers where the notes have them).
+6. **Tell the student** in a few lines what you set for each field and where it came from, what you left empty and why, and that they can change anything on the Profile tab. Then suggest **Search now** on the Find tab.
+
+## apply (the default)
+1. List the notes with `stage: queued` or `applying` (plus any paths in the pasted request), earliest deadline first.
+2. For each: open the posting in {{BROWSER}} (a new tab). Check eligibility (class year, degree, citizenship, deadline). If the student doesn't qualify, set `stage: withdrawn`, log why, and move on.
+3. Write `## Tailored resume`, `## Cover letter` (short, specific to the role) and `## Application answers` in the note. Set `stage: applying`.
+4. Fill in the application form. Stop at submit and ask.
+5. Once the student says it's submitted: `stage: applied`, `applied: <today>`, `next: <today + 10 days>`, and a line in the note's Log.
+
+## search (research programs and anything the boards miss)
+Use web search for programs that fit the student's major and year: NSF REUs, DOE SULI, NASA and JPL internships, national labs, their own school's summer research. Add each real open program with its deadline to `wiki/Career/Opportunities.md` (make it if needed, linked to the career hub), and, if the student wants to apply, an application note with `stage: queued` and `deadline:`.
+
+## update
+Search the student's email (read-only) for application confirmations, interview invitations and rejections since the newest `applied:` date. Update each matching note's `stage` and Log. Never reply, label or delete.

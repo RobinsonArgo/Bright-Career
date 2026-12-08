@@ -75,7 +75,10 @@ export class CareerView extends ItemView {
 		const cur = s.until === "always" ? "always" : s.until === null || !p.isRunning() ? 0 : null;
 		for (const [label, v] of RUNS) this.chip(chips, label, cur === v, () => void p.setRun(untilFor(v, now)));
 		this.button(chips, "Search now", () => void p.search(true)).disabled = p.searching;
-		if (!s.profile.roles.length) run.createDiv({ cls: "bk-warn", text: "Add what you're looking for on the Profile tab first, so openings can be scored for you." });
+		if (!s.profile.roles.length) {
+			const need = run.createDiv({ cls: "bk-warn", text: `Openings are scored against your profile, and it's empty. ${p.ai.name} can fill it in from what this vault already knows about you, or type it on the Profile tab. ` });
+			this.button(need, `Set me up from my vault with ${p.ai.name}`, () => p.setUpFromVault(), true);
+		}
 		if (p.store.problems.length) run.createDiv({ cls: "bk-muted", text: `Didn't answer last time: ${p.store.problems.join("; ")}` });
 
 		const all = p.store.openings;
@@ -255,7 +258,7 @@ export class CareerView extends ItemView {
 	private profile(body: HTMLElement) {
 		const p = this.plugin, s = p.settings, pr = s.profile;
 		body.createDiv({ cls: "bk-muted bk-hint", text: `What you're looking for. Openings are scored against this, and ${p.ai.name} uses it when filling applications. Saved in this vault only.` });
-		this.button(body.createDiv("bk-chips"), `Fill this in from my vault with ${p.ai.name}`, () => p.ask("Fill in my Bright Career profile from my notes (degree, graduation year, the roles and places I want, skills, companies I'm interested in). Tell me the values to type into the Profile tab, one per field, as comma-separated lists. Don't edit plugin files."));
+		this.button(body.createDiv("bk-chips"), `Set this up from my vault with ${p.ai.name}`, () => p.setUpFromVault(), !pr.roles.length);
 		const el = body.createDiv("bk-form");
 		const save = () => { void p.saveSettings(); };
 		const text = (name: string, desc: string, get: () => string, set: (v: string) => void, area = false) => {
