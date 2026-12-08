@@ -126,3 +126,27 @@ test("a new student with an empty profile gets nothing, and openings outside the
 	const { store } = j.merge(old, [re], BUSINESS, NOW);
 	assert.deepEqual(store.openings.map((m) => m.id).sort(), ["simplify:2", "simplify:3"], "the unread one goes; one the student saved stays");
 });
+
+test("says which website the application is on and whether to sign in first", () => {
+	assert.deepEqual(j.applySite("https://acme.wd5.myworkdayjobs.com/en-US/careers/job/123"), { name: "Workday", signIn: "yes", home: "https://acme.wd5.myworkdayjobs.com", shared: false });
+	assert.deepEqual(j.applySite("https://app.joinhandshake.com/jobs/9"), { name: "Handshake", signIn: "yes", home: "https://app.joinhandshake.com", shared: true });
+	assert.equal(j.applySite("https://boards.greenhouse.io/acme/jobs/1").signIn, "no");
+	assert.deepEqual(j.applySite("https://www.tesla.com/careers/1"), { name: "tesla.com", signIn: "maybe", home: "https://www.tesla.com", shared: false });
+	assert.equal(j.applySite("not a link").signIn, "maybe");
+	assert.equal(j.applySite("https://notgreenhouse.io.evil.com/x").name, "notgreenhouse.io.evil.com");
+	assert.equal(j.applyOn(j.applySite("https://acme.wd5.myworkdayjobs.com/x")), "apply on Workday (sign in first)");
+	assert.equal(j.applyOn(j.applySite("https://jobs.lever.co/acme/1")), "apply on Lever (no account needed)");
+	assert.equal(j.applyOn(j.applySite("https://www.tesla.com/careers/1")), "apply on tesla.com");
+});
+
+test("lists each sign-in site once for the apply list", () => {
+	const list = [
+		{ company: "Acme", url: "https://acme.wd5.myworkdayjobs.com/a/job/1" }, { company: "Acme", url: "https://acme.wd5.myworkdayjobs.com/a/job/2" },
+		{ company: "Bolt", url: "https://bolt.wd1.myworkdayjobs.com/b/job/3" }, { company: "Cog", url: "https://app.joinhandshake.com/jobs/4" },
+		{ company: "Dax", url: "https://app.joinhandshake.com/jobs/5" }, { company: "Eel", url: "https://jobs.lever.co/eel/6" }, { company: "Fig", url: "https://fig.com/jobs/7" },
+	];
+	assert.deepEqual(j.signInFirst(list), [
+		{ label: "Workday (Acme)", home: "https://acme.wd5.myworkdayjobs.com" }, { label: "Workday (Bolt)", home: "https://bolt.wd1.myworkdayjobs.com" },
+		{ label: "Handshake", home: "https://app.joinhandshake.com" },
+	]);
+});

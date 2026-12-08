@@ -12,7 +12,7 @@ export function askClaude(vaultPath: string | null, prompt: string, command: str
 		const apple = line.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
 		cp.execFile("osascript", ["-e", `tell application "Terminal" to do script "${apple}"`, "-e", 'tell application "Terminal" to activate'], fail);
 	} else if (Platform.isWin) {
-		const p = cp.spawn("cmd.exe", ["/c", "start", app, "cmd", "/k", command, prompt.replace(/"/g, "'")], { cwd: vaultPath, detached: true });
+		const p = cp.spawn("cmd.exe", ["/c", "start", app, "cmd", "/k", ...command.split(" "), prompt.replace(/"/g, "'")], { cwd: vaultPath, detached: true });
 		p.on("error", fail);
 		p.unref();
 	} else {

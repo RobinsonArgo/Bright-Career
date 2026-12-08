@@ -27,16 +27,19 @@ function vault(files = {}) {
 
 test("the skill is written for the vault's assistant", () => {
 	const claude = s.skillText(TEMPLATE, CLAUDE, 3), codex = s.skillText(TEMPLATE, CODEX, 3);
+	assert.match(claude, /## Browser\n.*the student's own Chrome.*Claude in Chrome tools/);
+	assert.match(codex, /## Browser\n.*the student's own Chrome.*`chrome` browser tools.*playwright-extension/);
+	assert.doesNotMatch(codex, /Claude in Chrome/);
 	assert.match(claude, /^---\nname: career\n/);
 	assert.match(claude, /runs \/career,/);
-	assert.match(claude, /open the posting in Chrome /);
 	assert.match(codex, /runs \$career,/);
-	assert.match(codex, /open the posting in the Playwright browser /);
 	for (const text of [claude, codex]) {
 		assert.doesNotMatch(text, /\{\{/, "no placeholder is left");
 		assert.match(text, /\n<!-- bright-career skill 3 -->\n$/);
 		assert.match(text, /## profile/);
 		assert.match(text, /Never click the final Submit/);
+		assert.match(text, /open the posting in the student's own Chrome /);
+		assert.match(text, /Never type a password or sign-in code/);
 	}
 });
 

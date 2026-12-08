@@ -1,7 +1,7 @@
 {
 	"id": "bright-career",
 	"name": "Bright Career",
-	"version": "0.5.1",
+	"version": "0.5.2",
 	"minAppVersion": "1.7.2",
 	"description": "Finds internships and jobs that fit you, lines up applications for Claude to fill in, and tracks them with your resume, projects and contacts.",
 	"author": "RobinsonArgo",

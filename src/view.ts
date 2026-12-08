@@ -1,6 +1,6 @@
 import { ItemView, MarkdownRenderer, Setting, TFile, normalizePath, type WorkspaceLeaf } from "obsidian";
 import { showNeedsArgoLink } from "./argo";
-import { RUNS, untilFor, type Match } from "./jobs";
+import { RUNS, applyOn, applySite, signInFirst, untilFor, type Match } from "./jobs";
 import { STAGES, STAGE_NAMES, needsAttention, type Application } from "./notes";
 import type BrightCareer from "./main";
 
@@ -98,6 +98,12 @@ export class CareerView extends ItemView {
 			const bar = body.createDiv("bk-applybar");
 			bar.createSpan({ text: `${queued.length} on your apply list. ${p.ai.name} tailors your resume, fills each application and stops before submitting, so you check and send each one.` });
 			this.button(bar, `Apply with ${p.ai.name} (${queued.length})`, () => void p.applyWithClaude(queued), true);
+			const sites = signInFirst(queued);
+			if (sites.length) {
+				const first = body.createDiv("bk-applybar");
+				first.createSpan({ text: `Sign in to ${sites.length === 1 ? "this site" : "these sites"} in Chrome first, so ${p.ai.name} can go straight to the forms:` });
+				for (const st of sites) this.button(first, `${st.label} ↗`, () => window.open(st.home));
+			}
 		}
 
 		const list = all.filter((m) => (s.filter === "all" ? m.status !== "hidden" : m.status === s.filter) && (s.filter !== "new" || m.score >= s.minScore));
@@ -118,7 +124,7 @@ export class CareerView extends ItemView {
 		sc.addClass(m.score >= 75 ? "is-high" : m.score >= 55 ? "is-mid" : "is-low");
 		const main = r.createDiv("bk-main");
 		main.createDiv({ cls: "bk-title", text: m.title });
-		main.createDiv({ cls: "bk-muted", text: [m.company, m.locations.slice(0, 3).join("; ") + (m.locations.length > 3 ? ` +${m.locations.length - 3}` : ""), m.terms.join(", "), `posted ${ago(m.posted)}`].filter(Boolean).join(" · ") });
+		main.createDiv({ cls: "bk-muted", text: [m.company, m.locations.slice(0, 3).join("; ") + (m.locations.length > 3 ? ` +${m.locations.length - 3}` : ""), m.terms.join(", "), `posted ${ago(m.posted)}`, applyOn(applySite(m.url))].filter(Boolean).join(" · ") });
 		if (m.why.length) {
 			const why = main.createDiv("bk-why");
 			for (const w of m.why) why.createSpan({ cls: "bk-tag", text: w });

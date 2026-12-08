@@ -95,6 +95,40 @@ export function fromSmartRecruiters(board: string, d: { content?: SmartJob[] }, 
 }
 
 /** Openings the student's assistant found where this add-on can't look: sites they sign in to, employers' own pages, web search. */
+// ---------- Where the application is ----------
+// The website an opening's application is on, so the student can sign in there before the assistant starts.
+// signIn: "no" means these forms take an application without an account; "yes" means an account on that site.
+// shared: one account covers every employer there (Handshake, LinkedIn); otherwise each employer has its own copy of the site.
+export interface ApplySite { name: string; signIn: "yes" | "no" | "maybe"; home: string; shared: boolean }
+const SITES: [RegExp, string, ApplySite["signIn"], string?][] = [
+	[/(^|\.)greenhouse\.io$/, "Greenhouse", "no"], [/(^|\.)lever\.co$/, "Lever", "no"], [/(^|\.)ashbyhq\.com$/, "Ashby", "no"],
+	[/(^|\.)smartrecruiters\.com$/, "SmartRecruiters", "no"], [/(^|\.)workable\.com$/, "Workable", "no"], [/(^|\.)applytojob\.com$/, "JazzHR", "no"],
+	[/(^|\.)rippling\.com$/, "Rippling", "no"], [/(^|\.)pinpointhq\.com$/, "Pinpoint", "no"], [/(^|\.)bamboohr\.com$/, "BambooHR", "no"],
+	[/(^|\.)myworkdayjobs\.com$|(^|\.)myworkdaysite\.com$/, "Workday", "yes"], [/(^|\.)icims\.com$/, "iCIMS", "yes"], [/(^|\.)oraclecloud\.com$/, "Oracle", "yes"],
+	[/(^|\.)taleo\.net$/, "Taleo", "yes"], [/(^|\.)successfactors\.(com|eu)$/, "SuccessFactors", "yes"], [/(^|\.)eightfold\.ai$/, "Eightfold", "yes"],
+	[/(^|\.)joinhandshake\.com$/, "Handshake", "yes", "https://app.joinhandshake.com"], [/(^|\.)linkedin\.com$/, "LinkedIn", "yes", "https://www.linkedin.com/jobs"],
+	[/(^|\.)indeed\.com$/, "Indeed", "yes", "https://www.indeed.com"], [/(^|\.)usajobs\.gov$/, "USAJOBS", "yes", "https://www.usajobs.gov"],
+];
+export function applySite(url: string): ApplySite {
+	let u: URL;
+	try { u = new URL(url); } catch { return { name: "the posting's site", signIn: "maybe", home: url, shared: false }; }
+	const host = u.hostname.toLowerCase();
+	for (const [re, name, signIn, home] of SITES) if (re.test(host)) return { name, signIn, home: home ?? u.origin, shared: !!home };
+	return { name: host.replace(/^www\./, ""), signIn: "maybe", home: u.origin, shared: false };
+}
+/** Short text for a row: where the application is and whether to sign in first. */
+export const applyOn = (s: ApplySite) => `apply on ${s.name}${s.signIn === "yes" ? " (sign in first)" : s.signIn === "no" ? " (no account needed)" : ""}`;
+/** The sites to sign in to before applying to these openings, each once. Workday and the like keep a separate account per employer, so those are listed per employer. */
+export function signInFirst(list: { company: string; url: string }[]): { label: string; home: string }[] {
+	const seen = new Map<string, { label: string; home: string }>();
+	for (const m of list) {
+		const s = applySite(m.url);
+		if (s.signIn !== "yes") continue;
+		if (!seen.has(s.home)) seen.set(s.home, { label: s.shared ? s.name : `${s.name} (${m.company})`, home: s.home });
+	}
+	return [...seen.values()];
+}
+
 export interface FoundRow { company?: string; title?: string; url?: string; source?: string; locations?: string[]; terms?: string[]; category?: string; posted?: string }
 export const foundPath = (storePath: string) => storePath.replace(/[^/]*$/, "found.json");
 export function fromFound(d: unknown, now: string): Opening[] {

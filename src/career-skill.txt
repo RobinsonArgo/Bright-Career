@@ -15,6 +15,11 @@ Bright Career is the Obsidian plugin (github.com/RobinsonArgo/Bright-Career), an
 - Only true facts from the vault. Never invent experience, grades, GPA, skills or dates; if something's missing, ask.
 - Never send email or messages to recruiters or contacts; draft them into the note.
 
+## Browser
+Postings, applications and job sites open in **the student's own Chrome**, where they are already signed in to their job sites, school and email. {{BROWSER}}
+
+If a page still asks to sign in: stop, tell the student which site, and ask them to sign in themselves in that Chrome window (their password manager or "Sign in with Google" does it in a click). Go on when they say it's done. Never type a password or sign-in code, even if the student offers one.
+
 ## profile (set Bright Career up for this student, from this vault)
 Do this when the student asks to set up or refresh their profile, and before the first `apply` if the profile's `roles` are empty.
 
@@ -48,16 +53,16 @@ Do this when the student asks to set up or refresh their profile, and before the
 
 ## apply (the default)
 1. List the notes with `stage: queued` or `applying` (plus any paths in the pasted request), earliest deadline first.
-2. For each: open the posting in {{BROWSER}} (a new tab). Check eligibility (class year, degree, citizenship, deadline). If the student doesn't qualify, set `stage: withdrawn`, log why, and move on.
+2. For each: open the posting in the student's own Chrome (see **Browser**). Check eligibility (class year, degree, citizenship, deadline). If the student doesn't qualify, set `stage: withdrawn`, log why, and move on.
 3. Write `## Tailored resume`, `## Cover letter` (short, specific to the role) and `## Application answers` in the note. Set `stage: applying`.
-4. Fill in the application form. Stop at submit and ask.
+4. Fill in the application form in that same Chrome. Many forms sit behind a sign-in (Workday, Handshake, LinkedIn): the student is usually signed in already; if not, see **Browser**. Stop at submit and ask.
 5. Once the student says it's submitted: `stage: applied`, `applied: <today>`, `next: <today + 10 days>`, and a line in the note's Log.
 
 ## find (openings where Bright Career can't look)
 Bright Career watches public job lists by itself. You cover the rest: the sites the student signs in to, employers' own pages, and the web. Do this when the student asks you to find jobs or search their job sites.
 
 1. Read the profile in the plugin's settings: `roles`, `levels`, `terms`, `locations`, `remote`, `avoid`, `sites`. If `roles` is empty, do **profile** first.
-2. **Their job sites.** For each site in `sites` (if empty, ask which they use; a school usually gives students Handshake or its own career site): open it in {{BROWSER}}. If it isn't signed in, stop and ask the student to sign in themselves in that window, then go on. Search it for each of their roles with their level and places, and read the first two or three pages of results for each search.
+2. **Their job sites.** For each site in `sites` (if empty, ask which they use; a school usually gives students Handshake or its own career site): open it in the student's own Chrome. If it isn't signed in, see **Browser**. Search it for each of their roles with their level and places, and read the first two or three pages of results for each search.
 3. **Employers' own pages.** Open the careers link of each employer in the `Companies` note that Bright Career can't watch, and look for student and entry-level roles.
 4. **The web.** Search for "<role> internship <term> <place>" and the like, and open the real postings, not the lists of lists.
 5. **Keep what fits.** Open each promising posting and check it is still open and the student is eligible (class year, degree, term, place, work authorization if they told you). Leave out anything they'd be ruled out of, and anything already in `raw/Career/openings.json`.
