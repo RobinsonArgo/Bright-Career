@@ -39,7 +39,9 @@ test("the skill is written for the vault's assistant", () => {
 		assert.match(text, /## profile/);
 		assert.match(text, /Never click the final Submit/);
 		assert.match(text, /open the posting in the student's own Chrome /);
-		assert.match(text, /Never type a password or sign-in code/);
+		assert.match(text, /Never type or paste a password, sign-in code/);
+		assert.match(text, /do the sign-ins \*\*all at once, first\*\*/);
+		assert.match(text, /codex resume --last/);
 	}
 });
 

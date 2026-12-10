@@ -33,7 +33,9 @@ Add openings to your apply list, then press **Apply with Claude**. It opens Clau
 3. Fills in the application in your browser.
 4. **Stops before submitting** and shows you what it filled in. You check it and submit it yourself (or tell Claude to).
 
-Claude doesn't create accounts on job sites, type passwords or sign-in codes, or solve CAPTCHAs; it stops and lets you do those parts. It asks before uploading files or answering questions your notes don't cover.
+Claude never types a password or sign-in code, or solves a CAPTCHA, even if you offer: what's typed in a chat is kept in its history as plain text. It does the rest of signing in for you. With several applications it opens them all first, presses Sign In wherever Chrome has your password saved, fills in your email on any Create Account page, and gives you one list of the tabs that need you, then carries on with the others. Workday, iCIMS and similar sites keep a separate account for each employer, so the first application to an employer there needs you to make a password (click the password box and Chrome suggests and saves one). It asks before uploading files or answering questions your notes don't cover.
+
+**If the assistant stops answering.** Codex sometimes says "Server is draining; retry after reconnecting" when it updates itself in the background, and both assistants pause at a usage limit. Close that terminal window and press **Apply** again (or run `codex resume --last`). Nothing is lost: each application's note says how far it got, and forms already filled in stay open in Chrome.
 
 **Add to the apply list on its own at** (Profile tab) puts openings that score high enough straight onto the list. You still check and submit each one.
 

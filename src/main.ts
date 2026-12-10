@@ -50,7 +50,7 @@ export const DEFAULTS: Settings = {
 };
 
 /** Raise this whenever career-skill.txt changes, so vaults get the new text. */
-const SKILL_VERSION = 4;
+const SKILL_VERSION = 5;
 
 export default class BrightCareer extends Plugin {
 	settings: Settings = DEFAULTS;
@@ -298,7 +298,7 @@ export default class BrightCareer extends Plugin {
 			"For each one:",
 			`1. Read the posting (the note's url, in my own Chrome, where I'm already signed in to my job sites) and my resume note (${this.settings.resumeNote}), projects (notes with type: project) and profile below. If the posting says I don't qualify (year, degree, citizenship, deadline passed), tell me and set stage: withdrawn with the reason in the Log.`,
 			"2. Write a tailored resume and a short cover letter into the note's sections, using only true facts from my notes. Never invent experience, grades or skills.",
-			`3. Open the application in my own Chrome and fill it in from my resume and profile. If a site isn't signed in, or it needs a new account, a password, a sign-in code or a CAPTCHA, stop and let me do that part in that window, then go on. Ask me before uploading any file or answering anything my notes don't cover (demographics, salary, references).`,
+			`3. Open the application in my own Chrome and fill it in from my resume and profile. Never type a password, a sign-in code or a CAPTCHA: I do those. With more than one opening, open them all first and give me one list of the tabs that need me to sign in or make an account, then carry on with the others while I do that. Ask me before uploading any file or answering anything my notes don't cover (demographics, salary, references).`,
 			"4. Stop before the final submit: show me what you filled in and wait for me to say submit, or let me click it myself.",
 			"5. Once it's submitted, set stage: applied, applied: today and next: 10 days from today in the note, and add a line to its Log. Set stage: applying while you work on it.",
 			"", "My profile:", this.profileText(),
